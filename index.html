@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revise — Maths & Science (IGCSE)</title>
+<style>
+  :root{
+    --bg:#0f1226; --bg2:#171a35; --card:#1e2347; --card2:#262c57;
+    --ink:#eef1ff; --muted:#a6acd8; --line:#333a6e;
+    --brand:#6ea8fe; --brand2:#9b8cff; --good:#3ddc97; --bad:#ff6b81;
+    --gold:#ffd166;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:"Segoe UI",system-ui,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#26305f 0,transparent 60%),
+               radial-gradient(900px 500px at -10% 10%,#2a1f57 0,transparent 55%),
+               var(--bg);
+    color:var(--ink); line-height:1.55; min-height:100vh;
+  }
+  header{
+    padding:26px 22px 14px; max-width:1100px; margin:0 auto;
+  }
+  .logo{font-weight:800;font-size:1.5rem;letter-spacing:.3px}
+  .logo span{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--muted);margin-top:2px;font-size:.95rem}
+  main{max-width:1100px;margin:0 auto;padding:8px 22px 80px}
+
+  /* Level + subject bars */
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+  .chip{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:10px 16px;border-radius:999px;cursor:pointer;font-size:.95rem;
+    transition:.15s; font-weight:600;
+  }
+  .chip:hover{border-color:var(--brand);transform:translateY(-1px)}
+  .chip.active{background:linear-gradient(90deg,var(--brand),var(--brand2));border-color:transparent;color:#0c0f24}
+  .label{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:18px 0 4px}
+
+  /* Topic grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:8px}
+  .topic{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;cursor:pointer;transition:.15s;position:relative;overflow:hidden;
+  }
+  .topic:hover{transform:translateY(-3px);border-color:var(--brand);box-shadow:var(--shadow)}
+  .topic h3{margin:0 0 6px;font-size:1.05rem}
+  .topic p{margin:0;color:var(--muted);font-size:.88rem}
+  .topic .pill{position:absolute;top:12px;right:12px;font-size:.7rem;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
+  .topic .pill.done{background:rgba(61,220,151,.15);color:var(--good)}
+  .subj-tag{display:inline-block;font-size:.72rem;color:var(--brand);font-weight:700;letter-spacing:.05em;margin-bottom:6px}
+
+  /* Lesson view */
+  .lesson{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
+  .lesson h2{margin-top:0}
+  .back{background:none;border:none;color:var(--brand);cursor:pointer;font-size:.95rem;padding:6px 0;margin-bottom:8px}
+  .box{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+  .box.example{border-left:4px solid var(--brand2)}
+  .box.key{border-left:4px solid var(--gold)}
+  .box h4{margin:0 0 6px;font-size:.95rem}
+  code{background:#0c0f24;padding:2px 6px;border-radius:6px;font-size:.95em}
+  .formula{font-size:1.15rem;text-align:center;padding:6px;color:var(--ink)}
+
+  /* Quiz */
+  .quiz h3{margin:22px 0 6px}
+  .q{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+  .q .qtext{font-weight:600;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);
+       color:var(--ink);padding:11px 14px;border-radius:10px;margin:7px 0;cursor:pointer;transition:.12s;font-size:.95rem}
+  .opt:hover{border-color:var(--brand)}
+  .opt.correct{background:rgba(61,220,151,.18);border-color:var(--good)}
+  .opt.wrong{background:rgba(255,107,129,.16);border-color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .explain{margin-top:8px;font-size:.9rem;color:var(--muted);display:none}
+  .explain.show{display:block}
+  .explain b{color:var(--ink)}
+
+  .result{margin-top:20px;padding:16px;border-radius:12px;text-align:center;font-weight:600;display:none}
+  .result.show{display:block}
+  .result.pass{background:rgba(61,220,151,.15);color:var(--good)}
+  .result.tryagain{background:rgba(255,209,102,.15);color:var(--gold)}
+
+  .btn{background:linear-gradient(90deg,var(--brand),var(--brand2));border:none;color:#0c0f24;
+       font-weight:700;padding:11px 20px;border-radius:10px;cursor:pointer;font-size:.95rem;margin-top:6px}
+  .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+
+  /* progress */
+  .progwrap{margin:14px 0 0}
+  .progbar{height:10px;background:var(--card2);border-radius:999px;overflow:hidden}
+  .progfill{height:100%;background:linear-gradient(90deg,var(--good),var(--brand));width:0;transition:.6s}
+  .progtext{font-size:.82rem;color:var(--muted);margin-top:6px}
+
+  .note{color:var(--muted);font-size:.85rem;margin-top:30px;text-align:center}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Revise<span>.</span> — Maths &amp; Science</div>
+  <div class="tag">IGCSE-level revision · 6ème → 3ème · built for you, expandable as we go</div>
+  <div class="progwrap">
+    <div class="progbar"><div class="progfill" id="globalFill"></div></div>
+    <div class="progtext" id="globalText">0 topics mastered</div>
+  </div>
+</header>
+
+<main>
+  <!-- BROWSE VIEW -->
+  <div id="browse">
+    <div class="label">Choose your level</div>
+    <div class="bar" id="levelBar"></div>
+    <div class="label">Subject</div>
+    <div class="bar" id="subjectBar"></div>
+    <div class="grid" id="topicGrid"></div>
+  </div>
+
+  <!-- LESSON VIEW -->
+  <div id="lessonView" class="hidden"></div>
+
+  <div class="note">Your progress is saved on this computer only. Tell me what to add next — more topics, harder quizzes, French explanations, anything.</div>
+</main>
+
+<script>
+/* =========================================================
+   CONTENT DATA
+   Each topic: { id, subject, lesson(html), example(html), quiz:[{q,options,answer,explain}] }
+   Add freely — the app builds everything from this object.
+   ========================================================= */
+const DATA = {
+  "6eme": {
+    name:"6ème", years:"Year 7 · ages 11–12",
+    topics:[
+      {
+        id:"6m-fractions", subject:"Maths", title:"Fractions basics",
+        blurb:"What fractions mean, equivalent fractions, simplifying.",
+        lesson:`A fraction shows a part of a whole. In <code>3/4</code>, the bottom (denominator) is how many equal parts the whole is split into; the top (numerator) is how many you take.<br><br>
+        <b>Equivalent fractions</b> are the same value written differently. Multiply or divide top and bottom by the same number:
+        <div class="formula">1/2 = 2/4 = 3/6 = 50/100</div>
+        <b>Simplifying</b> means dividing top and bottom by their biggest common factor until you can't anymore.`,
+        example:`Simplify <code>12/18</code>.<br>The biggest number that divides both 12 and 18 is <b>6</b>.<br>12 ÷ 6 = 2, and 18 ÷ 6 = 3.<br>So <code>12/18 = 2/3</code>.`,
+        quiz:[
+          {q:"Which fraction is equivalent to 1/3?",options:["2/6","3/9 only","1/4","2/5"],answer:0,explain:"Multiply top and bottom of 1/3 by 2 → 2/6. (3/9 also works, but the question wants one correct option.)"},
+          {q:"Simplify 8/12 fully.",options:["4/6","2/3","8/12","3/4"],answer:1,explain:"Divide both by 4: 8÷4=2, 12÷4=3 → 2/3. (4/6 is right but not fully simplified.)"},
+          {q:"What does the denominator tell you?",options:["How many parts you take","The number of equal parts the whole is split into","Nothing","The bigger number"],answer:1,explain:"The denominator (bottom) = total equal parts; the numerator (top) = how many you take."}
+        ]
+      },
+      {
+        id:"6m-area", subject:"Maths", title:"Area & perimeter",
+        blurb:"Rectangles and squares: distance around vs space inside.",
+        lesson:`<b>Perimeter</b> = the total distance around the edge (add all sides). Units: cm, m...<br>
+        <b>Area</b> = the space inside. Units are <b>squared</b> (cm², m²).<br>
+        <div class="formula">Rectangle area = length × width</div>
+        <div class="formula">Perimeter = 2 × (length + width)</div>`,
+        example:`A rectangle is 5 cm long and 3 cm wide.<br>Area = 5 × 3 = <b>15 cm²</b>.<br>Perimeter = 2 × (5 + 3) = 2 × 8 = <b>16 cm</b>.`,
+        quiz:[
+          {q:"Area of a rectangle 6 cm by 4 cm?",options:["10 cm²","24 cm²","20 cm²","24 cm"],answer:1,explain:"6 × 4 = 24. Area is in cm² (squared)."},
+          {q:"Perimeter of a square with side 7 cm?",options:["28 cm","49 cm²","14 cm","28 cm²"],answer:0,explain:"A square has 4 equal sides: 4 × 7 = 28 cm. Perimeter uses cm, not cm²."},
+          {q:"Which is measured in cm² (squared units)?",options:["Perimeter","Area","Length of one side","Distance around"],answer:1,explain:"Area covers a 2D surface, so it uses squared units."}
+        ]
+      },
+      {
+        id:"6s-states", subject:"Science", title:"States of matter",
+        blurb:"Solids, liquids, gases and how they change.",
+        lesson:`Matter exists as <b>solid</b>, <b>liquid</b> or <b>gas</b>.<br>
+        • <b>Solid</b>: fixed shape & volume, particles packed tightly, vibrate in place.<br>
+        • <b>Liquid</b>: fixed volume, takes shape of container, particles slide past each other.<br>
+        • <b>Gas</b>: fills any container, particles move fast and far apart.<br><br>
+        Changes: melting (solid→liquid), freezing (liquid→solid), evaporating/boiling (liquid→gas), condensing (gas→liquid).`,
+        example:`Ice (solid) left on a table <b>melts</b> into water (liquid) because it gains heat energy, making particles move enough to slide past each other.`,
+        quiz:[
+          {q:"In which state are particles packed tightly and only vibrate?",options:["Gas","Liquid","Solid","None"],answer:2,explain:"Solids have tightly packed particles that vibrate in fixed positions."},
+          {q:"What is the change from liquid to gas called?",options:["Condensing","Evaporating/boiling","Freezing","Melting"],answer:1,explain:"Liquid → gas is evaporation (or boiling when fast/hot)."},
+          {q:"A gas...",options:["Has a fixed shape","Fills any container it's in","Cannot move","Has fixed volume"],answer:1,explain:"Gas particles spread out to fill whatever space is available."}
+        ]
+      }
+    ]
+  },
+
+  "5eme": {
+    name:"5ème", years:"Year 8 · ages 12–13",
+    topics:[
+      {
+        id:"5m-neg", subject:"Maths", title:"Negative numbers",
+        blurb:"Adding, subtracting and multiplying with minus signs.",
+        lesson:`Numbers can be below zero (negative). On a number line, left = smaller.<br>
+        <b>Adding a negative</b> = moving left: <code>5 + (−3) = 2</code>.<br>
+        <b>Subtracting a negative</b> = moving right (two minuses make a plus): <code>5 − (−3) = 8</code>.<br>
+        <b>Multiplying/dividing:</b> same signs → positive, different signs → negative.
+        <div class="formula">(−) × (−) = (+) &nbsp;&nbsp; (−) × (+) = (−)</div>`,
+        example:`Work out <code>−4 × 3</code> and <code>−6 ÷ −2</code>.<br>−4 × 3: different signs → negative → <b>−12</b>.<br>−6 ÷ −2: same signs → positive → <b>3</b>.`,
+        quiz:[
+          {q:"What is 7 + (−10)?",options:["−3","3","17","−17"],answer:0,explain:"Adding −10 means moving 10 left from 7 → −3."},
+          {q:"What is −5 − (−8)?",options:["−13","3","−3","13"],answer:1,explain:"Subtracting −8 = adding 8: −5 + 8 = 3."},
+          {q:"What is −6 × −4?",options:["−24","−10","24","10"],answer:2,explain:"Two negatives multiplied give a positive: 6 × 4 = 24."}
+        ]
+      },
+      {
+        id:"5m-percent", subject:"Maths", title:"Percentages",
+        blurb:"Finding a percentage of an amount.",
+        lesson:`<b>Per cent</b> means "out of 100". So <code>25% = 25/100 = 0.25</code>.<br>
+        To find a percentage of an amount, turn the % into a decimal (or fraction) and multiply.
+        <div class="formula">% of amount = (percent ÷ 100) × amount</div>
+        Quick ones: 10% = divide by 10; 50% = half; 25% = quarter.`,
+        example:`Find 20% of 60.<br>20 ÷ 100 = 0.2.<br>0.2 × 60 = <b>12</b>.<br>(Check: 10% of 60 is 6, so 20% is double = 12. ✔)`,
+        quiz:[
+          {q:"What is 10% of 250?",options:["2.5","250","25","50"],answer:2,explain:"10% = divide by 10 → 250 ÷ 10 = 25."},
+          {q:"What is 75% of 40?",options:["30","20","75","10"],answer:0,explain:"75% = 0.75. 0.75 × 40 = 30. (Or 3 quarters of 40 = 3 × 10.)"},
+          {q:"50% of a number is the same as...",options:["Doubling it","Halving it","Dividing by 100","Adding 50"],answer:1,explain:"50% = one half, so it's the same as dividing by 2."}
+        ]
+      },
+      {
+        id:"5s-cells", subject:"Science", title:"Cells",
+        blurb:"The building blocks of living things.",
+        lesson:`All living things are made of <b>cells</b>.<br>
+        <b>Animal cells</b> have: nucleus (controls the cell, holds DNA), cytoplasm (jelly where reactions happen), cell membrane (controls what enters/leaves), mitochondria (release energy).<br>
+        <b>Plant cells</b> have all of those PLUS: cell wall (support), chloroplasts (photosynthesis), and a large vacuole (stores sap).`,
+        example:`Why can a plant make its own food but an animal can't?<br>Plant cells contain <b>chloroplasts</b>, which capture light energy for photosynthesis. Animal cells have none.`,
+        quiz:[
+          {q:"Which part controls the cell and contains DNA?",options:["Cytoplasm","Nucleus","Cell membrane","Vacuole"],answer:1,explain:"The nucleus is the control centre and stores genetic material (DNA)."},
+          {q:"Which is found ONLY in plant cells (not animal)?",options:["Nucleus","Mitochondria","Chloroplasts","Cytoplasm"],answer:2,explain:"Chloroplasts (plus cell wall and large vacuole) are plant-only features."},
+          {q:"Where is energy released in a cell?",options:["Cell wall","Mitochondria","Membrane","Nucleus"],answer:1,explain:"Mitochondria carry out respiration, releasing energy for the cell."}
+        ]
+      }
+    ]
+  },
+
+  "4eme": {
+    name:"4ème", years:"Year 9 · ages 13–14",
+    topics:[
+      {
+        id:"4m-linear", subject:"Maths", title:"Linear equations",
+        blurb:"Solving for x with balancing.",
+        lesson:`An equation says two things are equal. To solve, do the <b>same operation to both sides</b> to keep it balanced, until x is alone.<br>
+        Undo operations in reverse: undo + and −, then × and ÷.`,
+        example:`Solve <code>3x + 5 = 20</code>.<br>Subtract 5 from both sides: 3x = 15.<br>Divide both sides by 3: x = <b>5</b>.<br>Check: 3(5)+5 = 20. ✔`,
+        quiz:[
+          {q:"Solve 2x = 14.",options:["x = 7","x = 28","x = 12","x = 16"],answer:0,explain:"Divide both sides by 2: x = 7."},
+          {q:"Solve x + 9 = 4.",options:["x = 13","x = 5","x = −5","x = −13"],answer:2,explain:"Subtract 9 from both sides: x = 4 − 9 = −5."},
+          {q:"Solve 4x − 3 = 17.",options:["x = 5","x = 3.5","x = 20","x = 80"],answer:0,explain:"Add 3: 4x = 20. Divide by 4: x = 5."}
+        ]
+      },
+      {
+        id:"4m-pythag", subject:"Maths", title:"Pythagoras' theorem",
+        blurb:"Right-angled triangles: the longest side.",
+        lesson:`In a <b>right-angled triangle</b>, the longest side (opposite the right angle) is the <b>hypotenuse</b>.<br>
+        <div class="formula">a² + b² = c²</div>
+        where <code>c</code> is the hypotenuse and <code>a, b</code> are the two shorter sides. Use it to find a missing side.`,
+        example:`A right triangle has shorter sides 3 cm and 4 cm. Find the hypotenuse.<br>c² = 3² + 4² = 9 + 16 = 25.<br>c = √25 = <b>5 cm</b>.`,
+        quiz:[
+          {q:"Which side is the hypotenuse?",options:["The shortest side","The side opposite the right angle","Any side","The vertical side"],answer:1,explain:"The hypotenuse is always opposite the right angle and is the longest side."},
+          {q:"Shorter sides 6 and 8. Hypotenuse?",options:["10","14","48","100"],answer:0,explain:"6²+8² = 36+64 = 100. √100 = 10."},
+          {q:"The formula a² + b² = c² works for...",options:["All triangles","Only right-angled triangles","Only squares","Circles"],answer:1,explain:"Pythagoras applies only to right-angled triangles."}
+        ]
+      },
+      {
+        id:"4s-atoms", subject:"Science", title:"Atoms & elements",
+        blurb:"What everything is made of.",
+        lesson:`Everything is made of tiny <b>atoms</b>. An atom has a central <b>nucleus</b> (protons + neutrons) with <b>electrons</b> orbiting around it.<br>
+        • Protons: positive charge<br>• Electrons: negative charge<br>• Neutrons: no charge<br><br>
+        An <b>element</b> is a substance made of only one type of atom (e.g. oxygen, gold). The Periodic Table lists them all.`,
+        example:`Why is an atom neutral overall?<br>It has equal numbers of <b>protons (+)</b> and <b>electrons (−)</b>, so the charges cancel out.`,
+        quiz:[
+          {q:"Which particle has a positive charge?",options:["Electron","Neutron","Proton","Nucleus"],answer:2,explain:"Protons are positive, electrons negative, neutrons neutral."},
+          {q:"An element is...",options:["A mix of metals","Made of only one type of atom","Always a gas","Made of electrons only"],answer:1,explain:"An element contains just one kind of atom."},
+          {q:"Where are protons and neutrons found?",options:["Orbiting the atom","In the nucleus","Outside the atom","In electrons"],answer:1,explain:"The nucleus holds protons and neutrons; electrons orbit it."}
+        ]
+      }
+    ]
+  },
+
+  "3eme": {
+    name:"3ème", years:"Year 10 · ages 14–15 · IGCSE start",
+    topics:[
+      {
+        id:"3m-quad", subject:"Maths", title:"Expanding brackets",
+        blurb:"Multiplying out (x + a)(x + b).",
+        lesson:`To expand two brackets, multiply <b>each term</b> in the first by each term in the second (often called FOIL: First, Outer, Inner, Last), then collect like terms.`,
+        example:`Expand <code>(x + 3)(x + 2)</code>.<br>First: x·x = x²<br>Outer: x·2 = 2x<br>Inner: 3·x = 3x<br>Last: 3·2 = 6<br>Collect: x² + 2x + 3x + 6 = <b>x² + 5x + 6</b>.`,
+        quiz:[
+          {q:"Expand (x + 1)(x + 4).",options:["x² + 5x + 4","x² + 4x + 1","x² + 5x + 5","2x + 5"],answer:0,explain:"x² + 4x + 1x + 4 = x² + 5x + 4."},
+          {q:"Expand (x − 2)(x + 5).",options:["x² + 3x − 10","x² − 3x + 10","x² + 7x − 10","x² − 10"],answer:0,explain:"x² +5x −2x −10 = x² + 3x − 10."},
+          {q:"In (x+a)(x+b), the last (constant) term is...",options:["a + b","a × b","a − b","x²"],answer:1,explain:"The constant comes from multiplying the two numbers: a × b."}
+        ]
+      },
+      {
+        id:"3m-trig", subject:"Maths", title:"Trigonometry (SOH-CAH-TOA)",
+        blurb:"Finding sides and angles in right triangles.",
+        lesson:`For a right-angled triangle, relative to an angle θ:<br>
+        • Opposite (across from θ), Adjacent (next to θ), Hypotenuse (longest).<br>
+        <div class="formula">sin θ = O/H &nbsp; cos θ = A/H &nbsp; tan θ = O/A</div>
+        Remember: <b>SOH-CAH-TOA</b>.`,
+        example:`A right triangle has angle 30°, hypotenuse 10 cm. Find the opposite side.<br>sin θ = O/H → sin 30° = O/10.<br>O = 10 × sin 30° = 10 × 0.5 = <b>5 cm</b>.`,
+        quiz:[
+          {q:"tan θ equals...",options:["Opposite / Hypotenuse","Adjacent / Hypotenuse","Opposite / Adjacent","Hypotenuse / Opposite"],answer:2,explain:"TOA → tan = Opposite / Adjacent."},
+          {q:"Which ratio uses the hypotenuse and the adjacent side?",options:["sin","cos","tan","none"],answer:1,explain:"CAH → cos = Adjacent / Hypotenuse."},
+          {q:"If sin θ = O/H and H = 8, O = 4, what is sin θ?",options:["0.5","2","0.25","4"],answer:0,explain:"sin θ = 4/8 = 0.5 (which means θ = 30°)."}
+        ]
+      },
+      {
+        id:"3s-forces", subject:"Science", title:"Forces & motion",
+        blurb:"Speed, force and Newton's idea of balance.",
+        lesson:`<b>Speed</b> = how fast something moves.
+        <div class="formula">speed = distance ÷ time</div>
+        A <b>force</b> (measured in newtons, N) is a push or pull.
+        <b>Balanced forces</b> → no change in motion (still or constant speed). <b>Unbalanced forces</b> → speeds up, slows down, or changes direction.<br>
+        <div class="formula">Force = mass × acceleration (F = ma)</div>`,
+        example:`A car travels 100 m in 5 s. Find its speed.<br>speed = distance ÷ time = 100 ÷ 5 = <b>20 m/s</b>.`,
+        quiz:[
+          {q:"A runner covers 60 m in 12 s. Speed?",options:["5 m/s","72 m/s","0.2 m/s","48 m/s"],answer:0,explain:"speed = 60 ÷ 12 = 5 m/s."},
+          {q:"Forces are balanced. What happens to motion?",options:["It speeds up","It changes direction","No change (still or steady speed)","It always stops instantly"],answer:2,explain:"Balanced forces cancel out, so motion does not change."},
+          {q:"Force = mass × ____?",options:["speed","acceleration","distance","time"],answer:1,explain:"F = ma — force equals mass times acceleration."}
+        ]
+      },
+      {
+        id:"3s-reactions", subject:"Science", title:"Chemical reactions",
+        blurb:"Reactants, products and conservation of mass.",
+        lesson:`In a chemical reaction, starting substances (<b>reactants</b>) turn into new substances (<b>products</b>). Atoms are rearranged, never created or destroyed — so <b>mass is conserved</b>.<br>
+        Equations must <b>balance</b>: the same number of each atom on both sides.<br>
+        Example: <code>2H₂ + O₂ → 2H₂O</code>.`,
+        example:`Why does the total mass stay the same in a sealed reaction?<br>Because atoms are only <b>rearranged</b> — none are lost or made — so the total mass of products equals the total mass of reactants.`,
+        quiz:[
+          {q:"The substances you start with are called...",options:["Products","Reactants","Atoms","Mixtures"],answer:1,explain:"Reactants are the starting materials; products are what's formed."},
+          {q:"In a sealed container, the total mass after a reaction...",options:["Increases","Decreases","Stays the same","Doubles"],answer:2,explain:"Mass is conserved — atoms are rearranged, not created or destroyed."},
+          {q:"Why must equations be balanced?",options:["To look neat","Because atoms can't be created or destroyed","To make numbers bigger","They don't need to be"],answer:1,explain:"Balancing reflects conservation of atoms/mass."}
+        ]
+      }
+    ]
+  }
+};
+
+/* =========================================================
+   APP LOGIC
+   ========================================================= */
+const LEVELS = ["6eme","5eme","4eme","3eme"];
+let state = { level:"6eme", subject:"All" };
+
+const store = {
+  get(){ try{return JSON.parse(localStorage.getItem("revise_progress")||"{}")}catch(e){return {}} },
+  set(o){ localStorage.setItem("revise_progress", JSON.stringify(o)); },
+  done(id){ return !!this.get()[id]; },
+  mark(id){ const o=this.get(); o[id]=true; this.set(o); }
+};
+
+const $ = s => document.querySelector(s);
+
+function allTopics(){ return LEVELS.flatMap(l=>DATA[l].topics); }
+
+function renderGlobalProgress(){
+  const total = allTopics().length;
+  const done = allTopics().filter(t=>store.done(t.id)).length;
+  $("#globalFill").style.width = total? (done/total*100)+"%" : "0%";
+  $("#globalText").textContent = `${done} of ${total} topics mastered` + (done===total&&total>0?" 🎉 — incredible work":"");
+}
+
+function renderBars(){
+  const lb = $("#levelBar"); lb.innerHTML="";
+  LEVELS.forEach(l=>{
+    const b=document.createElement("button");
+    b.className="chip"+(state.level===l?" active":"");
+    b.innerHTML=`${DATA[l].name}`;
+    b.onclick=()=>{state.level=l; render();};
+    lb.appendChild(b);
+  });
+  const subjects=["All","Maths","Science"];
+  const sb=$("#subjectBar"); sb.innerHTML="";
+  subjects.forEach(s=>{
+    const b=document.createElement("button");
+    b.className="chip"+(state.subject===s?" active":"");
+    b.textContent=s;
+    b.onclick=()=>{state.subject=s; render();};
+    sb.appendChild(b);
+  });
+}
+
+function renderTopics(){
+  const grid=$("#topicGrid"); grid.innerHTML="";
+  const lvl=DATA[state.level];
+  const topics=lvl.topics.filter(t=>state.subject==="All"||t.subject===state.subject);
+  if(!topics.length){ grid.innerHTML=`<p style="color:var(--muted)">No topics here yet — ask me to add some!</p>`; return; }
+  topics.forEach(t=>{
+    const d=store.done(t.id);
+    const card=document.createElement("div");
+    card.className="topic";
+    card.innerHTML=`<span class="pill ${d?'done':''}">${d?'✓ done':'practice'}</span>
+      <span class="subj-tag">${t.subject}</span>
+      <h3>${t.title}</h3><p>${t.blurb}</p>`;
+    card.onclick=()=>openLesson(t.id);
+    grid.appendChild(card);
+  });
+}
+
+function openLesson(id){
+  const t=allTopics().find(x=>x.id===id);
+  $("#browse").classList.add("hidden");
+  const v=$("#lessonView"); v.classList.remove("hidden");
+  v.innerHTML=`
+    <button class="back" id="backBtn">← Back to topics</button>
+    <div class="lesson">
+      <span class="subj-tag">${t.subject} · ${DATA[state.level].name}</span>
+      <h2>${t.title}</h2>
+      <div class="box key"><h4>Lesson</h4><div>${t.lesson}</div></div>
+      <div class="box example"><h4>Worked example</h4><div>${t.example}</div></div>
+      <div class="quiz">
+        <h3>Quiz — get all right to master it</h3>
+        <div id="quizBox"></div>
+        <div class="result" id="result"></div>
+        <button class="btn ghost" id="retry" style="display:none">Reset quiz</button>
+      </div>
+    </div>`;
+  $("#backBtn").onclick=()=>{ v.classList.add("hidden"); $("#browse").classList.remove("hidden"); render(); window.scrollTo(0,0); };
+  buildQuiz(t);
+  window.scrollTo(0,0);
+}
+
+function buildQuiz(t){
+  const box=$("#quizBox"); box.innerHTML="";
+  let answered=0, correct=0;
+  t.quiz.forEach((item,qi)=>{
+    const q=document.createElement("div"); q.className="q";
+    q.innerHTML=`<div class="qtext">${qi+1}. ${item.q}</div>`;
+    const expl=document.createElement("div"); expl.className="explain";
+    item.options.forEach((opt,oi)=>{
+      const b=document.createElement("button");
+      b.className="opt"; b.textContent=opt;
+      b.onclick=()=>{
+        if(q.dataset.answered) return;
+        q.dataset.answered="1"; answered++;
+        const opts=q.querySelectorAll(".opt");
+        opts.forEach(o=>o.disabled=true);
+        if(oi===item.answer){ b.classList.add("correct"); correct++; }
+        else { b.classList.add("wrong"); opts[item.answer].classList.add("correct"); }
+        expl.innerHTML=`<b>${oi===item.answer?'Correct! ':'Not quite. '}</b>${item.explain}`;
+        expl.classList.add("show");
+        if(answered===t.quiz.length) finishQuiz(t,correct);
+      };
+      q.appendChild(b);
+    });
+    q.appendChild(expl);
+    box.appendChild(q);
+  });
+}
+
+function finishQuiz(t,correct){
+  const total=t.quiz.length;
+  const res=$("#result"); res.classList.add("show");
+  if(correct===total){
+    res.className="result show pass";
+    res.textContent=`Perfect — ${correct}/${total}. Topic mastered ✓`;
+    store.mark(t.id); renderGlobalProgress();
+  } else {
+    res.className="result show tryagain";
+    res.textContent=`${correct}/${total}. So close — review the explanations and try again to master it.`;
+  }
+  const retry=$("#retry"); retry.style.display="inline-block";
+  retry.onclick=()=>{ res.classList.remove("show"); retry.style.display="none"; buildQuiz(t); };
+}
+
+function render(){ renderBars(); renderTopics(); renderGlobalProgress(); }
+render();
+</script>
+</body>
+</html>
