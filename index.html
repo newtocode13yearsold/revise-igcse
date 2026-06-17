@@ -83,6 +83,39 @@
 
   .note{color:var(--muted);font-size:.85rem;margin-top:30px;text-align:center}
   .hidden{display:none}
+
+  /* mode bar */
+  #modeBar{margin:6px 0 4px}
+  #modeBar .chip{font-size:1rem;padding:11px 20px}
+
+  /* flashcards */
+  .flashtop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
+  .flashtop .count{color:var(--muted);font-size:.9rem}
+  .card{ position:relative; min-height:230px; border-radius:var(--r); cursor:pointer; perspective:1200px; margin:0 auto; max-width:620px;}
+  .card-inner{ position:relative; width:100%; min-height:230px; transition:transform .5s; transform-style:preserve-3d;}
+  .card.flipped .card-inner{transform:rotateY(180deg)}
+  .face{ position:absolute; inset:0; backface-visibility:hidden; border:1px solid var(--line); border-radius:var(--r);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px; box-shadow:var(--shadow);}
+  .face.front{background:var(--card)}
+  .face.back{background:linear-gradient(160deg,#1c2a4d,#241c4d);transform:rotateY(180deg)}
+  .face .ftag{position:absolute;top:12px;left:14px;font-size:.7rem;color:var(--muted)}
+  .face .qbig{font-size:1.2rem;font-weight:600}
+  .face .abig{font-size:1.3rem;font-weight:800;color:var(--good);margin-bottom:8px}
+  .face .hint{position:absolute;bottom:12px;font-size:.75rem;color:var(--muted)}
+  .face .why{font-size:.92rem;color:var(--muted);max-width:90%}
+  .flashnav{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+
+  /* notes */
+  .notebook{width:100%;min-height:420px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);
+    color:var(--ink);padding:18px;font-size:1rem;line-height:1.6;resize:vertical;font-family:inherit}
+  .notebook:focus{outline:none;border-color:var(--brand)}
+  .saveflag{font-size:.8rem;color:var(--good);margin-left:10px;opacity:0;transition:.3s}
+  .saveflag.show{opacity:1}
+  .mynotes{margin-top:18px}
+  .mynotes textarea{width:100%;min-height:120px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);padding:12px;font-family:inherit;font-size:.95rem;resize:vertical}
+  .mynotes textarea:focus{outline:none;border-color:var(--brand)}
+  .scorebig{font-size:2rem;font-weight:800;text-align:center;margin:8px 0}
 </style>
 </head>
 <body>
@@ -96,15 +129,22 @@
 </header>
 
 <main>
-  <div id="browse">
+  <div class="bar" id="modeBar"></div>
+
+  <div id="selectors">
     <div class="label">Choose your level</div>
     <div class="bar" id="levelBar"></div>
     <div class="label">Subject</div>
     <div class="bar" id="subjectBar"></div>
-    <div class="grid" id="topicGrid"></div>
   </div>
+
+  <div id="browse"><div class="grid" id="topicGrid"></div></div>
   <div id="lessonView" class="hidden"></div>
-  <div class="note">Progress is saved on this device. Want more topics, French explanations, or harder exam-style questions? Just ask.</div>
+  <div id="flashView" class="hidden"></div>
+  <div id="testView" class="hidden"></div>
+  <div id="notesView" class="hidden"></div>
+
+  <div class="note">Everything (progress &amp; notes) is saved on this device. Want more topics, French explanations, or harder exam-style questions? Just ask.</div>
 </main>
 
 <script>
@@ -537,7 +577,8 @@ const DATA = {
 
 /* ===================== APP LOGIC ===================== */
 const LEVELS = ["6eme","5eme","4eme","3eme"];
-let state = { level:"6eme", subject:"All" };
+const MODES = [["learn","📘 Learn"],["flashcards","🎴 Flashcards"],["test","📝 Test"],["notes","🗒️ Notes"]];
+let state = { mode:"learn", level:"6eme", subject:"All" };
 
 const store = {
   get(){ try{return JSON.parse(localStorage.getItem("revise_progress")||"{}")}catch(e){return {}} },
@@ -545,6 +586,14 @@ const store = {
   done(id){ return !!this.get()[id]; },
   mark(id){ const o=this.get(); o[id]=true; this.set(o); }
 };
+const notes = {
+  read(key){ return localStorage.getItem("revise_note_"+key) || ""; },
+  write(key,val){ localStorage.setItem("revise_note_"+key, val); }
+};
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function filteredTopics(){ return DATA[state.level].topics.filter(t=>state.subject==="All"||t.subject===state.subject); }
+// all quiz questions in the current level+subject, tagged with their topic title
+function questionPool(){ return filteredTopics().flatMap(t=>t.quiz.map(q=>({...q,topic:t.title}))); }
 const $ = s => document.querySelector(s);
 function allTopics(){ return LEVELS.flatMap(l=>DATA[l].topics); }
 
@@ -586,8 +635,14 @@ function openLesson(id){
       <div class="quiz"><h3>Quiz — get all right to master it</h3>
         <div id="quizBox"></div><div class="result" id="result"></div>
         <button class="btn ghost" id="retry" style="display:none">Reset quiz</button>
+      </div>
+      <div class="mynotes"><h4>🗒️ My notes for this topic<span class="saveflag" id="noteFlag">saved ✓</span></h4>
+        <textarea id="topicNote" placeholder="Write anything that helps you remember this — in your own words...">${notes.read(t.id)}</textarea>
       </div></div>`;
-  $("#backBtn").onclick=()=>{ v.classList.add("hidden"); $("#browse").classList.remove("hidden"); render(); window.scrollTo(0,0); };
+  $("#backBtn").onclick=()=>{ v.classList.add("hidden"); render(); window.scrollTo(0,0); };
+  const ta=$("#topicNote"); let nt;
+  ta.addEventListener("input",()=>{ notes.write(t.id, ta.value);
+    const f=$("#noteFlag"); f.classList.add("show"); clearTimeout(nt); nt=setTimeout(()=>f.classList.remove("show"),900); });
   buildQuiz(t); window.scrollTo(0,0);
 }
 function buildQuiz(t){
@@ -622,7 +677,115 @@ function finishQuiz(t,correct){
   const retry=$("#retry"); retry.style.display="inline-block";
   retry.onclick=()=>{ res.classList.remove("show"); retry.style.display="none"; buildQuiz(t); };
 }
-function render(){ renderBars(); renderTopics(); renderGlobalProgress(); }
+/* ---------- mode bar ---------- */
+function renderModeBar(){
+  const mb=$("#modeBar"); mb.innerHTML="";
+  MODES.forEach(([m,label])=>{ const b=document.createElement("button");
+    b.className="chip"+(state.mode===m?" active":""); b.textContent=label;
+    b.onclick=()=>{ state.mode=m; render(); window.scrollTo(0,0); }; mb.appendChild(b); });
+}
+
+/* ---------- FLASHCARDS ---------- */
+let deck=[], cardIdx=0, flipped=false;
+function renderFlashcards(){
+  const v=$("#flashView"); deck=shuffle(questionPool()); cardIdx=0; flipped=false;
+  if(!deck.length){ v.innerHTML=`<p style="color:var(--muted)">No cards here yet.</p>`; return; }
+  v.innerHTML=`
+    <div class="flashtop">
+      <span class="count" id="cardCount"></span>
+      <button class="btn ghost" id="shuffleBtn">🔀 Shuffle</button>
+    </div>
+    <div class="card" id="card"><div class="card-inner">
+      <div class="face front"><div class="ftag" id="ftagF"></div><div class="qbig" id="cardQ"></div><div class="hint">tap to flip</div></div>
+      <div class="face back"><div class="ftag">answer</div><div class="abig" id="cardA"></div><div class="why" id="cardWhy"></div><div class="hint">tap to flip back</div></div>
+    </div></div>
+    <div class="flashnav">
+      <button class="btn ghost" id="prevBtn">← Previous</button>
+      <button class="btn" id="nextBtn">Next →</button>
+    </div>`;
+  const card=$("#card");
+  card.onclick=()=>{ flipped=!flipped; card.classList.toggle("flipped",flipped); };
+  $("#prevBtn").onclick=()=>{ cardIdx=(cardIdx-1+deck.length)%deck.length; showCard(); };
+  $("#nextBtn").onclick=()=>{ cardIdx=(cardIdx+1)%deck.length; showCard(); };
+  $("#shuffleBtn").onclick=()=>{ deck=shuffle(deck); cardIdx=0; showCard(); };
+  showCard();
+}
+function showCard(){
+  flipped=false; $("#card").classList.remove("flipped");
+  const c=deck[cardIdx];
+  $("#cardCount").textContent=`Card ${cardIdx+1} of ${deck.length}`;
+  $("#ftagF").textContent=c.topic;
+  $("#cardQ").textContent=c.q;
+  $("#cardA").textContent=c.options[c.answer];
+  $("#cardWhy").textContent=c.explain;
+}
+
+/* ---------- TEST ---------- */
+function renderTest(){ buildTest(); }
+function buildTest(){
+  const v=$("#testView");
+  const pool=shuffle(questionPool());
+  const qs=pool.slice(0, Math.min(10, pool.length));
+  if(!qs.length){ v.innerHTML=`<p style="color:var(--muted)">No questions here yet.</p>`; return; }
+  let html=`<div class="lesson"><h2>📝 Test — ${DATA[state.level].name} · ${state.subject}</h2>
+    <p style="color:var(--muted);margin-top:-6px">${qs.length} questions. Pick an answer for each, then submit. No peeking — feedback comes at the end!</p>`;
+  qs.forEach((item,qi)=>{
+    html+=`<div class="q" data-qi="${qi}"><div class="qtext">${qi+1}. ${item.q} <span style="color:var(--muted);font-weight:400">(${item.topic})</span></div>`;
+    item.options.forEach((opt,oi)=>{ html+=`<button class="opt" data-qi="${qi}" data-oi="${oi}">${opt}</button>`; });
+    html+=`<div class="explain" id="texp-${qi}"></div></div>`;
+  });
+  html+=`<button class="btn" id="submitTest">Submit test</button>
+    <div class="result" id="testResult"></div>
+    <button class="btn ghost" id="newTest" style="display:none">New test</button></div>`;
+  v.innerHTML=html;
+  const chosen={};
+  v.querySelectorAll(".opt").forEach(b=>{
+    b.onclick=()=>{ if(v.dataset.done) return; const qi=b.dataset.qi;
+      v.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(o=>o.style.borderColor="");
+      b.style.borderColor="var(--brand)"; chosen[qi]=+b.dataset.oi; };
+  });
+  $("#submitTest").onclick=()=>{
+    v.dataset.done="1"; let score=0;
+    qs.forEach((item,qi)=>{
+      v.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(o=>o.disabled=true);
+      const pick=chosen[qi];
+      const opts=v.querySelectorAll(`.opt[data-qi="${qi}"]`);
+      opts[item.answer].classList.add("correct");
+      if(pick===item.answer){ score++; }
+      else if(pick!==undefined){ opts[pick].classList.add("wrong"); }
+      const e=$("#texp-"+qi); e.innerHTML=`<b>${pick===item.answer?'Correct. ':'Answer: '+item.options[item.answer]+'. '}</b>${item.explain}`; e.classList.add("show");
+    });
+    const pct=Math.round(score/qs.length*100);
+    const res=$("#testResult"); res.className="result show "+(pct>=70?"pass":"tryagain");
+    res.innerHTML=`<div class="scorebig">${score} / ${qs.length} &nbsp;(${pct}%)</div>${pct>=70?"Great work — that's a solid pass!":"Keep going — review the answers and retake it."}`;
+    $("#submitTest").style.display="none"; $("#newTest").style.display="inline-block"; window.scrollTo(0,0);
+  };
+  $("#newTest").onclick=()=>buildTest();
+}
+
+/* ---------- NOTES ---------- */
+function renderNotes(){
+  const v=$("#notesView");
+  v.innerHTML=`<div class="lesson"><h2>🗒️ My notebook<span class="saveflag" id="nbFlag">saved ✓</span></h2>
+    <p style="color:var(--muted);margin-top:-6px">A free space for anything — formulas, reminders, things your teacher said. Saved automatically on this device.</p>
+    <textarea class="notebook" id="notebook" placeholder="Start writing...">${notes.read("notebook")}</textarea></div>`;
+  const ta=$("#notebook"); let t;
+  ta.addEventListener("input",()=>{ notes.write("notebook",ta.value);
+    const f=$("#nbFlag"); f.classList.add("show"); clearTimeout(t); t=setTimeout(()=>f.classList.remove("show"),900); });
+}
+
+/* ---------- main render ---------- */
+function render(){
+  renderModeBar(); renderBars(); renderGlobalProgress();
+  const show=id=>$(id).classList.remove("hidden"), hide=id=>$(id).classList.add("hidden");
+  ["#browse","#lessonView","#flashView","#testView","#notesView"].forEach(hide);
+  // selectors (level/subject) are useful for every mode except notes
+  $("#selectors").style.display = state.mode==="notes" ? "none" : "block";
+  if(state.mode==="learn"){ renderTopics(); show("#browse"); }
+  else if(state.mode==="flashcards"){ renderFlashcards(); show("#flashView"); }
+  else if(state.mode==="test"){ renderTest(); show("#testView"); }
+  else if(state.mode==="notes"){ renderNotes(); show("#notesView"); }
+}
 render();
 </script>
 </body>
