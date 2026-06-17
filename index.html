@@ -116,6 +116,15 @@
     color:var(--ink);padding:12px;font-family:inherit;font-size:.95rem;resize:vertical}
   .mynotes textarea:focus{outline:none;border-color:var(--brand)}
   .scorebig{font-size:2rem;font-weight:800;text-align:center;margin:8px 0}
+  .opt.picked{border-color:var(--brand);background:#2c3566}
+  .corr-head{margin:18px 0 6px;font-weight:700;color:var(--gold);font-size:1.05rem}
+  .hist{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+  .hist h4{margin:0 0 8px}
+  .gstat{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 10px;color:var(--muted);font-size:.92rem}
+  .gstat b{color:var(--ink)}
+  .grow{display:flex;justify-content:space-between;gap:8px;padding:9px 13px;background:var(--bg2);
+    border:1px solid var(--line);border-radius:10px;margin:6px 0;font-size:.9rem}
+  .grow .gp{font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -721,46 +730,107 @@ function showCard(){
 }
 
 /* ---------- TEST ---------- */
-function renderTest(){ buildTest(); }
-function buildTest(){
+let testCount = 10;
+const grades = {
+  all(){ try{return JSON.parse(localStorage.getItem("revise_grades")||"[]")}catch(e){return []} },
+  add(g){ const a=this.all(); a.push(g); localStorage.setItem("revise_grades", JSON.stringify(a)); },
+  clear(){ localStorage.removeItem("revise_grades"); }
+};
+
+function renderTest(){ testSetup(); }
+
+// Setup screen: pick how many questions + see your grade history
+function testSetup(){
   const v=$("#testView");
-  const pool=shuffle(questionPool());
-  const qs=pool.slice(0, Math.min(10, pool.length));
-  if(!qs.length){ v.innerHTML=`<p style="color:var(--muted)">No questions here yet.</p>`; return; }
+  const max=questionPool().length;
+  if(!max){ v.innerHTML=`<p style="color:var(--muted)">No questions here for this level/subject yet.</p>`; return; }
+  const counts=[...new Set([5,10,15,20].filter(n=>n<max).concat(max))];
+  if(!counts.includes(testCount)) testCount = counts.includes(10)?10:counts[counts.length-1];
+
   let html=`<div class="lesson"><h2>📝 Test — ${DATA[state.level].name} · ${state.subject}</h2>
-    <p style="color:var(--muted);margin-top:-6px">${qs.length} questions. Pick an answer for each, then submit. No peeking — feedback comes at the end!</p>`;
+    <p style="color:var(--muted);margin-top:-6px">${max} questions available. Choose how many you'd like, then start. You'll get a full correction and a saved grade at the end.</p>
+    <div class="label">Number of questions</div>
+    <div class="bar" id="countBar"></div>
+    <button class="btn" id="startTest">Start test →</button>`;
+
+  const hist=grades.all();
+  html+=`<div class="hist"><h4>📊 Your grades</h4>`;
+  if(!hist.length){
+    html+=`<p style="color:var(--muted)">No tests yet — take one to start tracking your progress.</p>`;
+  } else {
+    const avg=Math.round(hist.reduce((s,g)=>s+g.pct,0)/hist.length);
+    const best=Math.max(...hist.map(g=>g.pct));
+    html+=`<div class="gstat"><span>Tests taken: <b>${hist.length}</b></span><span>Average: <b>${avg}%</b></span><span>Best: <b>${best}%</b></span></div>`;
+    hist.slice(-12).reverse().forEach(g=>{
+      html+=`<div class="grow"><span>${g.date} · ${g.level} · ${g.subject}</span>
+        <span class="gp" style="color:${g.pct>=70?'var(--good)':'var(--gold)'}">${g.score}/${g.total} (${g.pct}%)</span></div>`;
+    });
+    html+=`<button class="btn ghost" id="clearGrades" style="margin-top:10px">Clear history</button>`;
+  }
+  html+=`</div></div>`;
+  v.innerHTML=html;
+
+  const cb=$("#countBar");
+  counts.forEach(n=>{ const b=document.createElement("button");
+    b.className="chip"+(testCount===n?" active":""); b.textContent = n===max ? `All (${max})` : n;
+    b.onclick=()=>{ testCount=n; testSetup(); }; cb.appendChild(b); });
+  $("#startTest").onclick=()=>runTest(testCount);
+  const cg=$("#clearGrades");
+  if(cg) cg.onclick=()=>{ if(confirm("Delete all saved grades? This can't be undone.")){ grades.clear(); testSetup(); } };
+}
+
+// The actual test + correction
+function runTest(n){
+  const v=$("#testView");
+  const qs=shuffle(questionPool()).slice(0,n);
+  let html=`<div class="lesson"><h2>📝 Test — ${DATA[state.level].name} · ${state.subject}</h2>
+    <p style="color:var(--muted);margin-top:-6px">${qs.length} questions. Pick an answer for each, then submit. No feedback until the end!</p>`;
   qs.forEach((item,qi)=>{
-    html+=`<div class="q" data-qi="${qi}"><div class="qtext">${qi+1}. ${item.q} <span style="color:var(--muted);font-weight:400">(${item.topic})</span></div>`;
+    html+=`<div class="q" data-qi="${qi}"><div class="qtext" id="tqt-${qi}">${qi+1}. ${item.q} <span style="color:var(--muted);font-weight:400">(${item.topic})</span></div>`;
     item.options.forEach((opt,oi)=>{ html+=`<button class="opt" data-qi="${qi}" data-oi="${oi}">${opt}</button>`; });
     html+=`<div class="explain" id="texp-${qi}"></div></div>`;
   });
   html+=`<button class="btn" id="submitTest">Submit test</button>
     <div class="result" id="testResult"></div>
-    <button class="btn ghost" id="newTest" style="display:none">New test</button></div>`;
+    <div class="flashnav" id="afterTest" style="display:none">
+      <button class="btn" id="retakeTest">Retake (${qs.length} new questions)</button>
+      <button class="btn ghost" id="backSetup">← Test menu</button>
+    </div></div>`;
   v.innerHTML=html;
+
   const chosen={};
   v.querySelectorAll(".opt").forEach(b=>{
     b.onclick=()=>{ if(v.dataset.done) return; const qi=b.dataset.qi;
-      v.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(o=>o.style.borderColor="");
-      b.style.borderColor="var(--brand)"; chosen[qi]=+b.dataset.oi; };
+      v.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(o=>o.classList.remove("picked"));
+      b.classList.add("picked"); chosen[qi]=+b.dataset.oi; };
   });
+
   $("#submitTest").onclick=()=>{
     v.dataset.done="1"; let score=0;
     qs.forEach((item,qi)=>{
-      v.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(o=>o.disabled=true);
-      const pick=chosen[qi];
-      const opts=v.querySelectorAll(`.opt[data-qi="${qi}"]`);
+      const opts=v.querySelectorAll(`.opt[data-qi="${qi}"]`); opts.forEach(o=>o.disabled=true);
+      const pick=chosen[qi]; const right = pick===item.answer;
       opts[item.answer].classList.add("correct");
-      if(pick===item.answer){ score++; }
-      else if(pick!==undefined){ opts[pick].classList.add("wrong"); }
-      const e=$("#texp-"+qi); e.innerHTML=`<b>${pick===item.answer?'Correct. ':'Answer: '+item.options[item.answer]+'. '}</b>${item.explain}`; e.classList.add("show");
+      if(right){ score++; } else if(pick!==undefined){ opts[pick].classList.add("wrong"); }
+      $("#tqt-"+qi).innerHTML = (right?"✅ ":"❌ ") + $("#tqt-"+qi).innerHTML;
+      const your = pick===undefined ? "<i>no answer</i>" : item.options[pick];
+      const e=$("#texp-"+qi);
+      e.innerHTML=`Your answer: <b>${your}</b> ${right?'✓':'✗'}<br>`
+        + (right?'' : `Correct answer: <b>${item.options[item.answer]}</b><br>`)
+        + item.explain;
+      e.classList.add("show");
     });
     const pct=Math.round(score/qs.length*100);
+    grades.add({date:new Date().toLocaleDateString(), level:DATA[state.level].name, subject:state.subject, score, total:qs.length, pct});
+    renderGlobalProgress();
     const res=$("#testResult"); res.className="result show "+(pct>=70?"pass":"tryagain");
-    res.innerHTML=`<div class="scorebig">${score} / ${qs.length} &nbsp;(${pct}%)</div>${pct>=70?"Great work — that's a solid pass!":"Keep going — review the answers and retake it."}`;
-    $("#submitTest").style.display="none"; $("#newTest").style.display="inline-block"; window.scrollTo(0,0);
+    res.innerHTML=`<div class="corr-head">Correction below — each question is marked ✅ or ❌</div>
+      <div class="scorebig">${score} / ${qs.length} &nbsp;(${pct}%)</div>
+      ${pct>=70?"Great work — that's a pass! Grade saved. 🎉":"Keep going — read the correction under each question. Grade saved."}`;
+    $("#submitTest").style.display="none"; $("#afterTest").style.display="flex"; window.scrollTo(0,0);
   };
-  $("#newTest").onclick=()=>buildTest();
+  $("#retakeTest").onclick=()=>runTest(n);
+  $("#backSetup").onclick=()=>testSetup();
 }
 
 /* ---------- NOTES ---------- */
