@@ -21,31 +21,22 @@
                var(--bg);
     color:var(--ink); line-height:1.55; min-height:100vh;
   }
-  header{
-    padding:26px 22px 14px; max-width:1100px; margin:0 auto;
-  }
+  header{ padding:26px 22px 14px; max-width:1100px; margin:0 auto; }
   .logo{font-weight:800;font-size:1.5rem;letter-spacing:.3px}
   .logo span{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
   .tag{color:var(--muted);margin-top:2px;font-size:.95rem}
   main{max-width:1100px;margin:0 auto;padding:8px 22px 80px}
 
-  /* Level + subject bars */
   .bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
-  .chip{
-    border:1px solid var(--line);background:var(--card);color:var(--ink);
-    padding:10px 16px;border-radius:999px;cursor:pointer;font-size:.95rem;
-    transition:.15s; font-weight:600;
-  }
+  .chip{ border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:10px 16px;border-radius:999px;cursor:pointer;font-size:.95rem; transition:.15s; font-weight:600; }
   .chip:hover{border-color:var(--brand);transform:translateY(-1px)}
   .chip.active{background:linear-gradient(90deg,var(--brand),var(--brand2));border-color:transparent;color:#0c0f24}
   .label{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:18px 0 4px}
 
-  /* Topic grid */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:8px}
-  .topic{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-    padding:16px;cursor:pointer;transition:.15s;position:relative;overflow:hidden;
-  }
+  .topic{ background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;cursor:pointer;transition:.15s;position:relative;overflow:hidden; }
   .topic:hover{transform:translateY(-3px);border-color:var(--brand);box-shadow:var(--shadow)}
   .topic h3{margin:0 0 6px;font-size:1.05rem}
   .topic p{margin:0;color:var(--muted);font-size:.88rem}
@@ -53,7 +44,6 @@
   .topic .pill.done{background:rgba(61,220,151,.15);color:var(--good)}
   .subj-tag{display:inline-block;font-size:.72rem;color:var(--brand);font-weight:700;letter-spacing:.05em;margin-bottom:6px}
 
-  /* Lesson view */
   .lesson{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
   .lesson h2{margin-top:0}
   .back{background:none;border:none;color:var(--brand);cursor:pointer;font-size:.95rem;padding:6px 0;margin-bottom:8px}
@@ -62,9 +52,8 @@
   .box.key{border-left:4px solid var(--gold)}
   .box h4{margin:0 0 6px;font-size:.95rem}
   code{background:#0c0f24;padding:2px 6px;border-radius:6px;font-size:.95em}
-  .formula{font-size:1.15rem;text-align:center;padding:6px;color:var(--ink)}
+  .formula{font-size:1.12rem;text-align:center;padding:6px;color:var(--ink)}
 
-  /* Quiz */
   .quiz h3{margin:22px 0 6px}
   .q{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
   .q .qtext{font-weight:600;margin-bottom:10px}
@@ -87,7 +76,6 @@
        font-weight:700;padding:11px 20px;border-radius:10px;cursor:pointer;font-size:.95rem;margin-top:6px}
   .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
 
-  /* progress */
   .progwrap{margin:14px 0 0}
   .progbar{height:10px;background:var(--card2);border-radius:999px;overflow:hidden}
   .progfill{height:100%;background:linear-gradient(90deg,var(--good),var(--brand));width:0;transition:.6s}
@@ -100,7 +88,7 @@
 <body>
 <header>
   <div class="logo">Revise<span>.</span> — Maths &amp; Science</div>
-  <div class="tag">IGCSE-level revision · 6ème → 3ème · built for you, expandable as we go</div>
+  <div class="tag">IGCSE revision · 6ème → 3ème · lessons, worked examples &amp; quizzes</div>
   <div class="progwrap">
     <div class="progbar"><div class="progfill" id="globalFill"></div></div>
     <div class="progtext" id="globalText">0 topics mastered</div>
@@ -108,7 +96,6 @@
 </header>
 
 <main>
-  <!-- BROWSE VIEW -->
   <div id="browse">
     <div class="label">Choose your level</div>
     <div class="bar" id="levelBar"></div>
@@ -116,224 +103,439 @@
     <div class="bar" id="subjectBar"></div>
     <div class="grid" id="topicGrid"></div>
   </div>
-
-  <!-- LESSON VIEW -->
   <div id="lessonView" class="hidden"></div>
-
-  <div class="note">Your progress is saved on this computer only. Tell me what to add next — more topics, harder quizzes, French explanations, anything.</div>
+  <div class="note">Progress is saved on this device. Want more topics, French explanations, or harder exam-style questions? Just ask.</div>
 </main>
 
 <script>
 /* =========================================================
-   CONTENT DATA
-   Each topic: { id, subject, lesson(html), example(html), quiz:[{q,options,answer,explain}] }
-   Add freely — the app builds everything from this object.
+   CONTENT — each topic: {id, subject, title, blurb, lesson, example, quiz[]}
+   subject is "Maths" or "Science" (drives the filter).
    ========================================================= */
 const DATA = {
-  "6eme": {
-    name:"6ème", years:"Year 7 · ages 11–12",
-    topics:[
-      {
-        id:"6m-fractions", subject:"Maths", title:"Fractions basics",
-        blurb:"What fractions mean, equivalent fractions, simplifying.",
-        lesson:`A fraction shows a part of a whole. In <code>3/4</code>, the bottom (denominator) is how many equal parts the whole is split into; the top (numerator) is how many you take.<br><br>
-        <b>Equivalent fractions</b> are the same value written differently. Multiply or divide top and bottom by the same number:
-        <div class="formula">1/2 = 2/4 = 3/6 = 50/100</div>
-        <b>Simplifying</b> means dividing top and bottom by their biggest common factor until you can't anymore.`,
-        example:`Simplify <code>12/18</code>.<br>The biggest number that divides both 12 and 18 is <b>6</b>.<br>12 ÷ 6 = 2, and 18 ÷ 6 = 3.<br>So <code>12/18 = 2/3</code>.`,
-        quiz:[
-          {q:"Which fraction is equivalent to 1/3?",options:["2/6","3/9 only","1/4","2/5"],answer:0,explain:"Multiply top and bottom of 1/3 by 2 → 2/6. (3/9 also works, but the question wants one correct option.)"},
-          {q:"Simplify 8/12 fully.",options:["4/6","2/3","8/12","3/4"],answer:1,explain:"Divide both by 4: 8÷4=2, 12÷4=3 → 2/3. (4/6 is right but not fully simplified.)"},
-          {q:"What does the denominator tell you?",options:["How many parts you take","The number of equal parts the whole is split into","Nothing","The bigger number"],answer:1,explain:"The denominator (bottom) = total equal parts; the numerator (top) = how many you take."}
-        ]
-      },
-      {
-        id:"6m-area", subject:"Maths", title:"Area & perimeter",
-        blurb:"Rectangles and squares: distance around vs space inside.",
-        lesson:`<b>Perimeter</b> = the total distance around the edge (add all sides). Units: cm, m...<br>
-        <b>Area</b> = the space inside. Units are <b>squared</b> (cm², m²).<br>
-        <div class="formula">Rectangle area = length × width</div>
-        <div class="formula">Perimeter = 2 × (length + width)</div>`,
-        example:`A rectangle is 5 cm long and 3 cm wide.<br>Area = 5 × 3 = <b>15 cm²</b>.<br>Perimeter = 2 × (5 + 3) = 2 × 8 = <b>16 cm</b>.`,
-        quiz:[
-          {q:"Area of a rectangle 6 cm by 4 cm?",options:["10 cm²","24 cm²","20 cm²","24 cm"],answer:1,explain:"6 × 4 = 24. Area is in cm² (squared)."},
-          {q:"Perimeter of a square with side 7 cm?",options:["28 cm","49 cm²","14 cm","28 cm²"],answer:0,explain:"A square has 4 equal sides: 4 × 7 = 28 cm. Perimeter uses cm, not cm²."},
-          {q:"Which is measured in cm² (squared units)?",options:["Perimeter","Area","Length of one side","Distance around"],answer:1,explain:"Area covers a 2D surface, so it uses squared units."}
-        ]
-      },
-      {
-        id:"6s-states", subject:"Science", title:"States of matter",
-        blurb:"Solids, liquids, gases and how they change.",
-        lesson:`Matter exists as <b>solid</b>, <b>liquid</b> or <b>gas</b>.<br>
-        • <b>Solid</b>: fixed shape & volume, particles packed tightly, vibrate in place.<br>
-        • <b>Liquid</b>: fixed volume, takes shape of container, particles slide past each other.<br>
-        • <b>Gas</b>: fills any container, particles move fast and far apart.<br><br>
-        Changes: melting (solid→liquid), freezing (liquid→solid), evaporating/boiling (liquid→gas), condensing (gas→liquid).`,
-        example:`Ice (solid) left on a table <b>melts</b> into water (liquid) because it gains heat energy, making particles move enough to slide past each other.`,
-        quiz:[
-          {q:"In which state are particles packed tightly and only vibrate?",options:["Gas","Liquid","Solid","None"],answer:2,explain:"Solids have tightly packed particles that vibrate in fixed positions."},
-          {q:"What is the change from liquid to gas called?",options:["Condensing","Evaporating/boiling","Freezing","Melting"],answer:1,explain:"Liquid → gas is evaporation (or boiling when fast/hot)."},
-          {q:"A gas...",options:["Has a fixed shape","Fills any container it's in","Cannot move","Has fixed volume"],answer:1,explain:"Gas particles spread out to fill whatever space is available."}
-        ]
-      }
-    ]
-  },
+  "6eme": { name:"6ème", years:"Year 7 · ages 11–12 · foundations", topics:[
+    { id:"6m-place", subject:"Maths", title:"Place value & decimals", blurb:"Tenths, hundredths, ordering decimals.",
+      lesson:`Each digit's value depends on its position. After the decimal point: tenths, hundredths, thousandths.<br><code>3.47</code> = 3 units + 4 tenths + 7 hundredths.<br>To <b>order</b> decimals, compare digit by digit from the left. To <b>×10</b> move the point one place right; <b>÷10</b> move it one place left.`,
+      example:`Which is bigger, 0.6 or 0.45?<br>Compare tenths first: 6 tenths vs 4 tenths. 6 &gt; 4, so <b>0.6 is bigger</b> (0.6 = 0.60).`,
+      quiz:[
+        {q:"What is the value of the 7 in 3.47?",options:["7 units","7 tenths","7 hundredths","7 tens"],answer:2,explain:"The 2nd digit after the point is the hundredths place."},
+        {q:"Which is largest?",options:["0.5","0.45","0.405","0.09"],answer:0,explain:"0.5 = 0.500; compare tenths: 5 beats 4 and 0."},
+        {q:"What is 2.3 × 10?",options:["0.23","23","230","2.30"],answer:1,explain:"×10 moves the decimal point one place right: 23."}
+      ]},
+    { id:"6m-fractions", subject:"Maths", title:"Fractions basics", blurb:"Equivalent fractions & simplifying.",
+      lesson:`In <code>3/4</code>, the denominator (bottom) is the number of equal parts; the numerator (top) is how many you take.<br><b>Equivalent</b> fractions: multiply/divide top and bottom by the same number. <b>Simplify</b> by dividing both by their highest common factor.`,
+      example:`Simplify <code>12/18</code>. Both divide by 6: 12÷6=2, 18÷6=3 → <b>2/3</b>.`,
+      quiz:[
+        {q:"Which is equivalent to 1/3?",options:["2/6","1/4","2/5","3/4"],answer:0,explain:"×2 top and bottom: 2/6."},
+        {q:"Simplify 8/12 fully.",options:["4/6","2/3","8/12","3/4"],answer:1,explain:"Divide both by 4 → 2/3."},
+        {q:"The denominator tells you...",options:["How many you take","Total equal parts in the whole","Nothing","The bigger number"],answer:1,explain:"Bottom = total parts; top = parts taken."}
+      ]},
+    { id:"6m-factors", subject:"Maths", title:"Multiples, factors & primes", blurb:"Times tables, factors, prime numbers.",
+      lesson:`A <b>multiple</b> of 4: 4, 8, 12, 16... (the times table). A <b>factor</b> divides exactly into a number (factors of 12: 1,2,3,4,6,12). A <b>prime</b> has exactly two factors — 1 and itself (2,3,5,7,11...). 1 is NOT prime; 2 is the only even prime.`,
+      example:`List the factors of 18: 1, 2, 3, 6, 9, 18. Is 18 prime? No — it has more than two factors.`,
+      quiz:[
+        {q:"Which is a prime number?",options:["9","15","11","21"],answer:2,explain:"11 has only factors 1 and 11. The others have more."},
+        {q:"Which is a multiple of 7?",options:["27","42","50","16"],answer:1,explain:"7×6 = 42."},
+        {q:"How many factors does a prime number have?",options:["One","Exactly two","Three","Many"],answer:1,explain:"A prime has exactly two factors: 1 and itself."}
+      ]},
+    { id:"6m-area", subject:"Maths", title:"Area & perimeter", blurb:"Rectangles & squares.",
+      lesson:`<b>Perimeter</b> = distance around (add all sides), in cm/m. <b>Area</b> = space inside, in squared units (cm²).<div class="formula">Rectangle area = length × width</div><div class="formula">Perimeter = 2 × (length + width)</div>`,
+      example:`Rectangle 5 cm × 3 cm: Area = 5×3 = <b>15 cm²</b>; Perimeter = 2×(5+3) = <b>16 cm</b>.`,
+      quiz:[
+        {q:"Area of a 6 cm × 4 cm rectangle?",options:["10 cm²","24 cm²","20 cm²","24 cm"],answer:1,explain:"6×4 = 24 cm² (squared units)."},
+        {q:"Perimeter of a square, side 7 cm?",options:["28 cm","49 cm²","14 cm","28 cm²"],answer:0,explain:"4×7 = 28 cm."},
+        {q:"Which uses squared units?",options:["Perimeter","Area","One side length","Distance around"],answer:1,explain:"Area covers a 2D surface → cm²."}
+      ]},
+    { id:"6m-bidmas", subject:"Maths", title:"Order of operations (BIDMAS)", blurb:"What to calculate first.",
+      lesson:`Do operations in this order: <b>B</b>rackets, <b>I</b>ndices (powers), <b>D</b>ivision &amp; <b>M</b>ultiplication (left→right), <b>A</b>ddition &amp; <b>S</b>ubtraction (left→right).`,
+      example:`<code>2 + 3 × 4</code>: multiply first → 2 + 12 = <b>14</b> (not 20).<br><code>(2 + 3) × 4</code>: brackets first → 5 × 4 = <b>20</b>.`,
+      quiz:[
+        {q:"Work out 5 + 2 × 3.",options:["21","11","17","10"],answer:1,explain:"Multiply first: 2×3=6, then 5+6=11."},
+        {q:"Work out (4 + 6) ÷ 2.",options:["7","5","10","12"],answer:1,explain:"Brackets first: 10÷2 = 5."},
+        {q:"In BIDMAS, what comes first?",options:["Addition","Brackets","Subtraction","Division"],answer:1,explain:"Brackets are always evaluated first."}
+      ]},
+    { id:"6s-states", subject:"Science", title:"States of matter", blurb:"Solids, liquids, gases.",
+      lesson:`Matter is <b>solid</b> (fixed shape & volume, particles vibrate in place), <b>liquid</b> (fixed volume, takes container shape, particles slide), or <b>gas</b> (fills any container, particles fast & far apart).<br>Changes: melting, freezing, evaporating/boiling, condensing.`,
+      example:`Ice melts to water because heat energy makes the particles move enough to slide past each other (solid → liquid).`,
+      quiz:[
+        {q:"Where are particles packed tight and only vibrate?",options:["Gas","Liquid","Solid","None"],answer:2,explain:"Solids: tightly packed, fixed positions."},
+        {q:"Liquid to gas is called...",options:["Condensing","Evaporating/boiling","Freezing","Melting"],answer:1,explain:"Liquid → gas = evaporation/boiling."},
+        {q:"A gas...",options:["Has fixed shape","Fills its container","Can't move","Has fixed volume"],answer:1,explain:"Gas spreads to fill the space."}
+      ]},
+    { id:"6s-cells", subject:"Science", title:"Cells (intro)", blurb:"Building blocks of life.",
+      lesson:`All living things are made of <b>cells</b>. Animal cells: nucleus (control, DNA), cytoplasm (reactions), cell membrane (controls entry/exit), mitochondria (energy). Plant cells also have a cell wall, chloroplasts (photosynthesis) and a large vacuole.`,
+      example:`Plants make their own food because their cells contain <b>chloroplasts</b>; animal cells don't.`,
+      quiz:[
+        {q:"Which part holds DNA and controls the cell?",options:["Cytoplasm","Nucleus","Membrane","Vacuole"],answer:1,explain:"The nucleus is the control centre."},
+        {q:"Found ONLY in plant cells?",options:["Nucleus","Mitochondria","Chloroplasts","Cytoplasm"],answer:2,explain:"Chloroplasts (+ wall, large vacuole) are plant-only."},
+        {q:"Where is energy released?",options:["Cell wall","Mitochondria","Membrane","Nucleus"],answer:1,explain:"Mitochondria carry out respiration."}
+      ]},
+    { id:"6s-forces", subject:"Science", title:"Forces (intro)", blurb:"Pushes, pulls and what they do.",
+      lesson:`A <b>force</b> is a push or pull, measured in newtons (N). Forces can change an object's speed, direction or shape. Examples: gravity (pulls down), friction (opposes movement), air resistance, upthrust.`,
+      example:`When you slide a book and it slows down, <b>friction</b> between the book and table acts against its motion.`,
+      quiz:[
+        {q:"Forces are measured in...",options:["metres","newtons (N)","kilograms","seconds"],answer:1,explain:"Force is measured in newtons."},
+        {q:"Which force slows a sliding object?",options:["Gravity","Friction","Upthrust","Magnetism"],answer:1,explain:"Friction opposes motion."},
+        {q:"Gravity pulls objects...",options:["Up","Sideways","Down (towards Earth)","Randomly"],answer:2,explain:"Gravity pulls towards Earth's centre."}
+      ]}
+  ]},
 
-  "5eme": {
-    name:"5ème", years:"Year 8 · ages 12–13",
-    topics:[
-      {
-        id:"5m-neg", subject:"Maths", title:"Negative numbers",
-        blurb:"Adding, subtracting and multiplying with minus signs.",
-        lesson:`Numbers can be below zero (negative). On a number line, left = smaller.<br>
-        <b>Adding a negative</b> = moving left: <code>5 + (−3) = 2</code>.<br>
-        <b>Subtracting a negative</b> = moving right (two minuses make a plus): <code>5 − (−3) = 8</code>.<br>
-        <b>Multiplying/dividing:</b> same signs → positive, different signs → negative.
-        <div class="formula">(−) × (−) = (+) &nbsp;&nbsp; (−) × (+) = (−)</div>`,
-        example:`Work out <code>−4 × 3</code> and <code>−6 ÷ −2</code>.<br>−4 × 3: different signs → negative → <b>−12</b>.<br>−6 ÷ −2: same signs → positive → <b>3</b>.`,
-        quiz:[
-          {q:"What is 7 + (−10)?",options:["−3","3","17","−17"],answer:0,explain:"Adding −10 means moving 10 left from 7 → −3."},
-          {q:"What is −5 − (−8)?",options:["−13","3","−3","13"],answer:1,explain:"Subtracting −8 = adding 8: −5 + 8 = 3."},
-          {q:"What is −6 × −4?",options:["−24","−10","24","10"],answer:2,explain:"Two negatives multiplied give a positive: 6 × 4 = 24."}
-        ]
-      },
-      {
-        id:"5m-percent", subject:"Maths", title:"Percentages",
-        blurb:"Finding a percentage of an amount.",
-        lesson:`<b>Per cent</b> means "out of 100". So <code>25% = 25/100 = 0.25</code>.<br>
-        To find a percentage of an amount, turn the % into a decimal (or fraction) and multiply.
-        <div class="formula">% of amount = (percent ÷ 100) × amount</div>
-        Quick ones: 10% = divide by 10; 50% = half; 25% = quarter.`,
-        example:`Find 20% of 60.<br>20 ÷ 100 = 0.2.<br>0.2 × 60 = <b>12</b>.<br>(Check: 10% of 60 is 6, so 20% is double = 12. ✔)`,
-        quiz:[
-          {q:"What is 10% of 250?",options:["2.5","250","25","50"],answer:2,explain:"10% = divide by 10 → 250 ÷ 10 = 25."},
-          {q:"What is 75% of 40?",options:["30","20","75","10"],answer:0,explain:"75% = 0.75. 0.75 × 40 = 30. (Or 3 quarters of 40 = 3 × 10.)"},
-          {q:"50% of a number is the same as...",options:["Doubling it","Halving it","Dividing by 100","Adding 50"],answer:1,explain:"50% = one half, so it's the same as dividing by 2."}
-        ]
-      },
-      {
-        id:"5s-cells", subject:"Science", title:"Cells",
-        blurb:"The building blocks of living things.",
-        lesson:`All living things are made of <b>cells</b>.<br>
-        <b>Animal cells</b> have: nucleus (controls the cell, holds DNA), cytoplasm (jelly where reactions happen), cell membrane (controls what enters/leaves), mitochondria (release energy).<br>
-        <b>Plant cells</b> have all of those PLUS: cell wall (support), chloroplasts (photosynthesis), and a large vacuole (stores sap).`,
-        example:`Why can a plant make its own food but an animal can't?<br>Plant cells contain <b>chloroplasts</b>, which capture light energy for photosynthesis. Animal cells have none.`,
-        quiz:[
-          {q:"Which part controls the cell and contains DNA?",options:["Cytoplasm","Nucleus","Cell membrane","Vacuole"],answer:1,explain:"The nucleus is the control centre and stores genetic material (DNA)."},
-          {q:"Which is found ONLY in plant cells (not animal)?",options:["Nucleus","Mitochondria","Chloroplasts","Cytoplasm"],answer:2,explain:"Chloroplasts (plus cell wall and large vacuole) are plant-only features."},
-          {q:"Where is energy released in a cell?",options:["Cell wall","Mitochondria","Membrane","Nucleus"],answer:1,explain:"Mitochondria carry out respiration, releasing energy for the cell."}
-        ]
-      }
-    ]
-  },
+  "5eme": { name:"5ème", years:"Year 8 · ages 12–13", topics:[
+    { id:"5m-neg", subject:"Maths", title:"Negative numbers", blurb:"Add, subtract, multiply with minus.",
+      lesson:`Adding a negative = move left (<code>5 + (−3) = 2</code>). Subtracting a negative = move right (<code>5 − (−3) = 8</code>). Multiply/divide: same signs → positive, different signs → negative.<div class="formula">(−)×(−)=(+) &nbsp; (−)×(+)=(−)</div>`,
+      example:`<code>−4 × 3</code> = −12 (different signs). <code>−6 ÷ −2</code> = 3 (same signs).`,
+      quiz:[
+        {q:"7 + (−10) = ?",options:["−3","3","17","−17"],answer:0,explain:"Move 10 left from 7 → −3."},
+        {q:"−5 − (−8) = ?",options:["−13","3","−3","13"],answer:1,explain:"−5 + 8 = 3."},
+        {q:"−6 × −4 = ?",options:["−24","−10","24","10"],answer:2,explain:"Two negatives → positive: 24."}
+      ]},
+    { id:"5m-percent", subject:"Maths", title:"Percentages", blurb:"Percentage of an amount.",
+      lesson:`Per cent = "out of 100". <code>25% = 0.25</code>.<div class="formula">% of amount = (percent ÷ 100) × amount</div>Quick: 10% = ÷10, 50% = half, 25% = quarter.`,
+      example:`20% of 60 = 0.2 × 60 = <b>12</b>. (Check: 10% is 6, double it.)`,
+      quiz:[
+        {q:"10% of 250?",options:["2.5","250","25","50"],answer:2,explain:"÷10 → 25."},
+        {q:"75% of 40?",options:["30","20","75","10"],answer:0,explain:"0.75×40 = 30."},
+        {q:"50% is the same as...",options:["Doubling","Halving","÷100","Adding 50"],answer:1,explain:"50% = one half."}
+      ]},
+    { id:"5m-ratio", subject:"Maths", title:"Ratio & proportion", blurb:"Sharing in a given ratio.",
+      lesson:`A ratio <code>2:3</code> compares parts. To share an amount: add the parts to get the total number of parts, divide the amount by that, then multiply for each share.`,
+      example:`Share £20 in the ratio 2:3. Parts = 2+3 = 5. One part = 20÷5 = £4. Shares = 2×4 = <b>£8</b> and 3×4 = <b>£12</b>.`,
+      quiz:[
+        {q:"Share 30 in the ratio 1:2. The larger share is...",options:["10","20","15","30"],answer:1,explain:"Parts = 3, one part = 10, larger = 2×10 = 20."},
+        {q:"Simplify the ratio 6:9.",options:["2:3","3:2","1:2","6:9"],answer:0,explain:"Divide both by 3 → 2:3."},
+        {q:"In 4:1, how many total parts?",options:["4","1","5","3"],answer:2,explain:"4+1 = 5 parts."}
+      ]},
+    { id:"5m-angles", subject:"Maths", title:"Angles & lines", blurb:"Angle facts you must know.",
+      lesson:`Angles on a straight line add to <b>180°</b>. Angles around a point add to <b>360°</b>. Angles in a triangle add to <b>180°</b>. Vertically opposite angles are equal.`,
+      example:`Two angles on a straight line: one is 130°. The other = 180 − 130 = <b>50°</b>.`,
+      quiz:[
+        {q:"Angles in a triangle add to...",options:["90°","180°","270°","360°"],answer:1,explain:"Always 180°."},
+        {q:"Angles around a point add to...",options:["180°","90°","360°","100°"],answer:2,explain:"A full turn = 360°."},
+        {q:"On a straight line, one angle is 70°. The other?",options:["110°","20°","290°","70°"],answer:0,explain:"180 − 70 = 110°."}
+      ]},
+    { id:"5m-seq", subject:"Maths", title:"Sequences", blurb:"Finding the pattern & next terms.",
+      lesson:`A sequence follows a rule. <b>Term-to-term</b>: what you do to get the next term (e.g. +3). A <b>linear</b> sequence goes up by the same amount each time — that amount is the multiplier of n in the nth-term rule.`,
+      example:`Sequence 4, 7, 10, 13... goes up by 3, so it's based on 3n. 3×1=3, but we need 4, so add 1: nth term = <b>3n + 1</b>.`,
+      quiz:[
+        {q:"Next term: 2, 5, 8, 11, ...?",options:["12","14","13","15"],answer:1,explain:"+3 each time → 11 + 3 = 14."},
+        {q:"The rule for 5, 10, 15, 20 is...",options:["n + 5","5n","n × n","2n"],answer:1,explain:"Each term = 5 × position: 5n."},
+        {q:"nth term 2n + 1 gives the 4th term as...",options:["8","9","7","6"],answer:1,explain:"2×4 + 1 = 9."}
+      ]},
+    { id:"5s-particle", subject:"Science", title:"Particle model & changes of state", blurb:"Why matter changes state.",
+      lesson:`All matter is made of particles. Heating gives particles more energy so they move more and spread out: solid → liquid (melting) → gas (boiling). Cooling reverses it (condensing, freezing). Mass stays the same — particles aren't created or destroyed.`,
+      example:`Steam (gas) hitting a cold window forms water droplets — this is <b>condensing</b> (gas → liquid) as particles lose energy.`,
+      quiz:[
+        {q:"Heating a solid until it becomes liquid is...",options:["Boiling","Melting","Condensing","Freezing"],answer:1,explain:"Solid → liquid = melting."},
+        {q:"What happens to particles when heated?",options:["Move more & spread out","Stop moving","Disappear","Get heavier"],answer:0,explain:"More energy → more movement."},
+        {q:"Gas to liquid is called...",options:["Melting","Evaporating","Condensing","Subliming"],answer:2,explain:"Gas → liquid = condensing."}
+      ]},
+    { id:"5s-acids", subject:"Science", title:"Acids & alkalis (pH)", blurb:"The pH scale and indicators.",
+      lesson:`The <b>pH scale</b> runs 0–14. Below 7 = acid, 7 = neutral, above 7 = alkali. <b>Universal indicator</b> changes colour: red (strong acid) → green (neutral) → purple (strong alkali). Acid + alkali → <b>neutralisation</b> (makes a salt + water).`,
+      example:`Lemon juice has pH 2 (acidic). Adding an alkali raises the pH towards 7 — this is neutralisation.`,
+      quiz:[
+        {q:"A solution of pH 7 is...",options:["A strong acid","Neutral","A strong alkali","Impossible"],answer:1,explain:"pH 7 = neutral (like pure water)."},
+        {q:"pH 2 means the substance is...",options:["Alkaline","Neutral","Acidic","Salty"],answer:2,explain:"Below 7 = acidic."},
+        {q:"Acid + alkali produces...",options:["Only gas","A salt + water","Another acid","Nothing"],answer:1,explain:"Neutralisation → salt + water."}
+      ]},
+    { id:"5s-energy", subject:"Science", title:"Energy stores & transfers", blurb:"Energy can't be created or destroyed.",
+      lesson:`Energy is stored in different ways: kinetic (movement), gravitational (height), chemical (food/fuel), elastic, thermal. Energy is <b>transferred</b> between stores but the total stays constant (conservation of energy). It's measured in joules (J).`,
+      example:`A falling ball: gravitational store → kinetic store. As it drops, height energy becomes movement energy.`,
+      quiz:[
+        {q:"Energy is measured in...",options:["newtons","joules (J)","watts","metres"],answer:1,explain:"Energy → joules. (Watts = power.)"},
+        {q:"A moving car mainly has which energy store?",options:["Elastic","Kinetic","Gravitational","Chemical"],answer:1,explain:"Movement = kinetic store."},
+        {q:"Energy is...",options:["Created when needed","Destroyed by friction","Transferred, never created/destroyed","Made by batteries"],answer:2,explain:"Conservation of energy."}
+      ]},
+    { id:"5s-photo", subject:"Science", title:"Photosynthesis (intro)", blurb:"How plants make food.",
+      lesson:`Plants make glucose using light energy. <div class="formula">carbon dioxide + water → glucose + oxygen</div>It happens in the <b>chloroplasts</b> (which contain chlorophyll) and needs light. It releases oxygen — which is why plants are vital for life.`,
+      example:`On a sunny day a plant photosynthesises faster, taking in more CO₂ and releasing more oxygen.`,
+      quiz:[
+        {q:"Photosynthesis needs light and...",options:["oxygen + glucose","carbon dioxide + water","salt + water","nitrogen"],answer:1,explain:"Reactants: CO₂ + water."},
+        {q:"It happens in the...",options:["nucleus","chloroplasts","mitochondria","roots only"],answer:1,explain:"Chloroplasts contain chlorophyll."},
+        {q:"Which gas is released?",options:["Carbon dioxide","Nitrogen","Oxygen","Hydrogen"],answer:2,explain:"Oxygen is a product."}
+      ]}
+  ]},
 
-  "4eme": {
-    name:"4ème", years:"Year 9 · ages 13–14",
-    topics:[
-      {
-        id:"4m-linear", subject:"Maths", title:"Linear equations",
-        blurb:"Solving for x with balancing.",
-        lesson:`An equation says two things are equal. To solve, do the <b>same operation to both sides</b> to keep it balanced, until x is alone.<br>
-        Undo operations in reverse: undo + and −, then × and ÷.`,
-        example:`Solve <code>3x + 5 = 20</code>.<br>Subtract 5 from both sides: 3x = 15.<br>Divide both sides by 3: x = <b>5</b>.<br>Check: 3(5)+5 = 20. ✔`,
-        quiz:[
-          {q:"Solve 2x = 14.",options:["x = 7","x = 28","x = 12","x = 16"],answer:0,explain:"Divide both sides by 2: x = 7."},
-          {q:"Solve x + 9 = 4.",options:["x = 13","x = 5","x = −5","x = −13"],answer:2,explain:"Subtract 9 from both sides: x = 4 − 9 = −5."},
-          {q:"Solve 4x − 3 = 17.",options:["x = 5","x = 3.5","x = 20","x = 80"],answer:0,explain:"Add 3: 4x = 20. Divide by 4: x = 5."}
-        ]
-      },
-      {
-        id:"4m-pythag", subject:"Maths", title:"Pythagoras' theorem",
-        blurb:"Right-angled triangles: the longest side.",
-        lesson:`In a <b>right-angled triangle</b>, the longest side (opposite the right angle) is the <b>hypotenuse</b>.<br>
-        <div class="formula">a² + b² = c²</div>
-        where <code>c</code> is the hypotenuse and <code>a, b</code> are the two shorter sides. Use it to find a missing side.`,
-        example:`A right triangle has shorter sides 3 cm and 4 cm. Find the hypotenuse.<br>c² = 3² + 4² = 9 + 16 = 25.<br>c = √25 = <b>5 cm</b>.`,
-        quiz:[
-          {q:"Which side is the hypotenuse?",options:["The shortest side","The side opposite the right angle","Any side","The vertical side"],answer:1,explain:"The hypotenuse is always opposite the right angle and is the longest side."},
-          {q:"Shorter sides 6 and 8. Hypotenuse?",options:["10","14","48","100"],answer:0,explain:"6²+8² = 36+64 = 100. √100 = 10."},
-          {q:"The formula a² + b² = c² works for...",options:["All triangles","Only right-angled triangles","Only squares","Circles"],answer:1,explain:"Pythagoras applies only to right-angled triangles."}
-        ]
-      },
-      {
-        id:"4s-atoms", subject:"Science", title:"Atoms & elements",
-        blurb:"What everything is made of.",
-        lesson:`Everything is made of tiny <b>atoms</b>. An atom has a central <b>nucleus</b> (protons + neutrons) with <b>electrons</b> orbiting around it.<br>
-        • Protons: positive charge<br>• Electrons: negative charge<br>• Neutrons: no charge<br><br>
-        An <b>element</b> is a substance made of only one type of atom (e.g. oxygen, gold). The Periodic Table lists them all.`,
-        example:`Why is an atom neutral overall?<br>It has equal numbers of <b>protons (+)</b> and <b>electrons (−)</b>, so the charges cancel out.`,
-        quiz:[
-          {q:"Which particle has a positive charge?",options:["Electron","Neutron","Proton","Nucleus"],answer:2,explain:"Protons are positive, electrons negative, neutrons neutral."},
-          {q:"An element is...",options:["A mix of metals","Made of only one type of atom","Always a gas","Made of electrons only"],answer:1,explain:"An element contains just one kind of atom."},
-          {q:"Where are protons and neutrons found?",options:["Orbiting the atom","In the nucleus","Outside the atom","In electrons"],answer:1,explain:"The nucleus holds protons and neutrons; electrons orbit it."}
-        ]
-      }
-    ]
-  },
+  "4eme": { name:"4ème", years:"Year 9 · ages 13–14", topics:[
+    { id:"4m-indices", subject:"Maths", title:"Indices (powers)", blurb:"Laws of powers.",
+      lesson:`A power shows repeated multiplication: <code>2³ = 2×2×2 = 8</code>. Laws: multiply → add powers (<code>aᵐ × aⁿ = aᵐ⁺ⁿ</code>); divide → subtract (<code>aᵐ ÷ aⁿ = aᵐ⁻ⁿ</code>); power of a power → multiply (<code>(aᵐ)ⁿ = aᵐⁿ</code>). Anything to the power 0 = 1.`,
+      example:`<code>2⁴ × 2³ = 2⁷ = 128</code>. <code>5⁰ = 1</code>.`,
+      quiz:[
+        {q:"3² × 3³ = ?",options:["3⁵","3⁶","9⁵","3¹"],answer:0,explain:"Add powers: 2+3 = 5 → 3⁵."},
+        {q:"What is 7⁰?",options:["0","7","1","Undefined"],answer:2,explain:"Anything to the power 0 equals 1."},
+        {q:"(2³)² = ?",options:["2⁵","2⁶","2⁹","4³"],answer:1,explain:"Multiply powers: 3×2 = 6 → 2⁶."}
+      ]},
+    { id:"4m-linear", subject:"Maths", title:"Linear equations", blurb:"Solve for x by balancing.",
+      lesson:`Do the <b>same operation to both sides</b> until x is alone. Undo +/− first, then ×/÷.`,
+      example:`<code>3x + 5 = 20</code> → subtract 5: 3x = 15 → ÷3: x = <b>5</b>.`,
+      quiz:[
+        {q:"Solve 2x = 14.",options:["x=7","x=28","x=12","x=16"],answer:0,explain:"÷2 → x=7."},
+        {q:"Solve x + 9 = 4.",options:["x=13","x=5","x=−5","x=−13"],answer:2,explain:"x = 4−9 = −5."},
+        {q:"Solve 4x − 3 = 17.",options:["x=5","x=3.5","x=20","x=80"],answer:0,explain:"+3 → 4x=20, ÷4 → x=5."}
+      ]},
+    { id:"4m-pythag", subject:"Maths", title:"Pythagoras' theorem", blurb:"Right-triangle side lengths.",
+      lesson:`In a right-angled triangle, the hypotenuse (opposite the right angle) is longest.<div class="formula">a² + b² = c²</div>c = hypotenuse, a and b = the two shorter sides. To find a shorter side, rearrange: <code>a² = c² − b²</code>.`,
+      example:`Shorter sides 3 and 4: c² = 9 + 16 = 25, c = √25 = <b>5</b>.`,
+      quiz:[
+        {q:"Which side is the hypotenuse?",options:["Shortest","Opposite the right angle","Any side","The vertical one"],answer:1,explain:"Always opposite the right angle, and longest."},
+        {q:"Shorter sides 6 and 8 → hypotenuse?",options:["10","14","48","100"],answer:0,explain:"36+64=100, √100=10."},
+        {q:"a²+b²=c² works for...",options:["All triangles","Only right-angled","Only squares","Circles"],answer:1,explain:"Right-angled triangles only."}
+      ]},
+    { id:"4m-circle", subject:"Maths", title:"Circles: circumference & area", blurb:"Using π.",
+      lesson:`Radius r = centre to edge; diameter d = 2r.<div class="formula">Circumference = π × d = 2πr</div><div class="formula">Area = π × r²</div>Use π ≈ 3.14 (or the calculator button).`,
+      example:`Circle radius 5 cm: Area = π×5² = 25π ≈ <b>78.5 cm²</b>; Circumference = 2π×5 = 10π ≈ <b>31.4 cm</b>.`,
+      quiz:[
+        {q:"Circumference formula?",options:["πr²","π × d","2r","πr"],answer:1,explain:"C = πd = 2πr."},
+        {q:"If radius = 3, the diameter is...",options:["6","9","1.5","3"],answer:0,explain:"d = 2r = 6."},
+        {q:"Area of a circle uses...",options:["πd","πr²","2πr","r²"],answer:1,explain:"Area = πr²."}
+      ]},
+    { id:"4m-avg", subject:"Maths", title:"Averages & range", blurb:"Mean, median, mode, range.",
+      lesson:`<b>Mean</b> = add all, divide by how many. <b>Median</b> = middle value when ordered. <b>Mode</b> = most common. <b>Range</b> = largest − smallest (a measure of spread, not an average).`,
+      example:`Data 3, 7, 7, 9: Mean = 26÷4 = 6.5; Median = (7+7)/2 = 7; Mode = 7; Range = 9−3 = 6.`,
+      quiz:[
+        {q:"Mean of 4, 6, 10?",options:["6","20","6.67","10"],answer:2,explain:"20÷3 ≈ 6.67."},
+        {q:"The mode is the...",options:["middle value","most common value","biggest − smallest","total"],answer:1,explain:"Mode = most frequent."},
+        {q:"Range of 2, 5, 9?",options:["7","16","5","9"],answer:0,explain:"9 − 2 = 7."}
+      ]},
+    { id:"4m-expand1", subject:"Maths", title:"Expanding single brackets", blurb:"Multiply out a(b + c).",
+      lesson:`Multiply the term outside by <b>each</b> term inside.<div class="formula">a(b + c) = ab + ac</div>Watch signs with negatives.`,
+      example:`<code>3(x + 4) = 3x + 12</code>. <code>−2(x − 5) = −2x + 10</code>.`,
+      quiz:[
+        {q:"Expand 5(x + 2).",options:["5x + 2","5x + 10","x + 10","5x + 7"],answer:1,explain:"5×x + 5×2 = 5x + 10."},
+        {q:"Expand 4(2x − 3).",options:["8x − 3","6x − 12","8x − 12","8x + 12"],answer:2,explain:"4×2x − 4×3 = 8x − 12."},
+        {q:"Expand −3(x + 1).",options:["−3x + 1","−3x − 3","3x − 3","−3x + 3"],answer:1,explain:"−3×x + (−3)×1 = −3x − 3."}
+      ]},
+    { id:"4s-atoms", subject:"Science", title:"Atoms & elements", blurb:"What everything is made of.",
+      lesson:`Atoms have a nucleus (protons + neutrons) with electrons orbiting. Protons: positive; electrons: negative; neutrons: neutral. An <b>element</b> contains only one type of atom. Atoms are neutral because protons = electrons.`,
+      example:`An atom is neutral overall because its positive protons and negative electrons are equal in number, cancelling out.`,
+      quiz:[
+        {q:"Which particle is positive?",options:["Electron","Neutron","Proton","Nucleus"],answer:2,explain:"Protons +, electrons −, neutrons neutral."},
+        {q:"An element is...",options:["A mix of metals","One type of atom only","Always a gas","Just electrons"],answer:1,explain:"One kind of atom."},
+        {q:"Protons & neutrons are found in the...",options:["orbit","nucleus","outside","electron"],answer:1,explain:"Nucleus holds protons + neutrons."}
+      ]},
+    { id:"4s-periodic", subject:"Science", title:"The Periodic Table", blurb:"Groups, periods, metals.",
+      lesson:`Elements are arranged by atomic number. <b>Rows = periods</b>, <b>columns = groups</b>. Elements in the same group have similar properties. Group 1 = reactive alkali metals; Group 7 = halogens; Group 0 = noble gases (unreactive). Metals are on the left, non-metals on the right.`,
+      example:`Sodium and potassium are both in Group 1, so they react with water in similar ways.`,
+      quiz:[
+        {q:"Columns in the periodic table are called...",options:["periods","groups","rows","shells"],answer:1,explain:"Columns = groups (similar properties)."},
+        {q:"Group 0 elements are...",options:["very reactive","unreactive noble gases","all metals","liquids"],answer:1,explain:"Noble gases are unreactive."},
+        {q:"Elements in the same group have...",options:["similar properties","random properties","no link","the same mass"],answer:0,explain:"Same group → similar chemistry."}
+      ]},
+    { id:"4s-resp", subject:"Science", title:"Respiration", blurb:"How cells release energy.",
+      lesson:`Aerobic respiration releases energy from glucose using oxygen — in every living cell (in the mitochondria).<div class="formula">glucose + oxygen → carbon dioxide + water (+ energy)</div>It's the opposite of photosynthesis. Don't confuse it with breathing (breathing just moves air).`,
+      example:`When you exercise, cells respire faster to release more energy, so you breathe faster to supply more oxygen and remove CO₂.`,
+      quiz:[
+        {q:"Aerobic respiration uses glucose and...",options:["carbon dioxide","oxygen","nitrogen","water only"],answer:1,explain:"Glucose + oxygen."},
+        {q:"It releases...",options:["light","energy","sound","oxygen"],answer:1,explain:"Energy for the cell."},
+        {q:"Respiration happens in the...",options:["chloroplasts","mitochondria","nucleus","lungs only"],answer:1,explain:"Mitochondria are the site of respiration."}
+      ]},
+    { id:"4s-elec", subject:"Science", title:"Electricity basics", blurb:"Current, voltage, circuits.",
+      lesson:`<b>Current</b> (amps, A) = flow of charge, measured with an ammeter (in series). <b>Voltage/potential difference</b> (volts, V) = energy pushing the charge, measured with a voltmeter (in parallel). In a <b>series</b> circuit current is the same everywhere; in <b>parallel</b> the current splits.`,
+      example:`Add more bulbs in series and they get dimmer, because the same voltage is shared between more components.`,
+      quiz:[
+        {q:"Current is measured in...",options:["volts","amps (A)","watts","ohms"],answer:1,explain:"Current → amps."},
+        {q:"A voltmeter is connected...",options:["in series","in parallel","anywhere","with the battery only"],answer:1,explain:"Voltmeters go in parallel across a component."},
+        {q:"In a series circuit, the current is...",options:["different everywhere","the same everywhere","zero","always splitting"],answer:1,explain:"Series = same current throughout."}
+      ]}
+  ]},
 
-  "3eme": {
-    name:"3ème", years:"Year 10 · ages 14–15 · IGCSE start",
-    topics:[
-      {
-        id:"3m-quad", subject:"Maths", title:"Expanding brackets",
-        blurb:"Multiplying out (x + a)(x + b).",
-        lesson:`To expand two brackets, multiply <b>each term</b> in the first by each term in the second (often called FOIL: First, Outer, Inner, Last), then collect like terms.`,
-        example:`Expand <code>(x + 3)(x + 2)</code>.<br>First: x·x = x²<br>Outer: x·2 = 2x<br>Inner: 3·x = 3x<br>Last: 3·2 = 6<br>Collect: x² + 2x + 3x + 6 = <b>x² + 5x + 6</b>.`,
-        quiz:[
-          {q:"Expand (x + 1)(x + 4).",options:["x² + 5x + 4","x² + 4x + 1","x² + 5x + 5","2x + 5"],answer:0,explain:"x² + 4x + 1x + 4 = x² + 5x + 4."},
-          {q:"Expand (x − 2)(x + 5).",options:["x² + 3x − 10","x² − 3x + 10","x² + 7x − 10","x² − 10"],answer:0,explain:"x² +5x −2x −10 = x² + 3x − 10."},
-          {q:"In (x+a)(x+b), the last (constant) term is...",options:["a + b","a × b","a − b","x²"],answer:1,explain:"The constant comes from multiplying the two numbers: a × b."}
-        ]
-      },
-      {
-        id:"3m-trig", subject:"Maths", title:"Trigonometry (SOH-CAH-TOA)",
-        blurb:"Finding sides and angles in right triangles.",
-        lesson:`For a right-angled triangle, relative to an angle θ:<br>
-        • Opposite (across from θ), Adjacent (next to θ), Hypotenuse (longest).<br>
-        <div class="formula">sin θ = O/H &nbsp; cos θ = A/H &nbsp; tan θ = O/A</div>
-        Remember: <b>SOH-CAH-TOA</b>.`,
-        example:`A right triangle has angle 30°, hypotenuse 10 cm. Find the opposite side.<br>sin θ = O/H → sin 30° = O/10.<br>O = 10 × sin 30° = 10 × 0.5 = <b>5 cm</b>.`,
-        quiz:[
-          {q:"tan θ equals...",options:["Opposite / Hypotenuse","Adjacent / Hypotenuse","Opposite / Adjacent","Hypotenuse / Opposite"],answer:2,explain:"TOA → tan = Opposite / Adjacent."},
-          {q:"Which ratio uses the hypotenuse and the adjacent side?",options:["sin","cos","tan","none"],answer:1,explain:"CAH → cos = Adjacent / Hypotenuse."},
-          {q:"If sin θ = O/H and H = 8, O = 4, what is sin θ?",options:["0.5","2","0.25","4"],answer:0,explain:"sin θ = 4/8 = 0.5 (which means θ = 30°)."}
-        ]
-      },
-      {
-        id:"3s-forces", subject:"Science", title:"Forces & motion",
-        blurb:"Speed, force and Newton's idea of balance.",
-        lesson:`<b>Speed</b> = how fast something moves.
-        <div class="formula">speed = distance ÷ time</div>
-        A <b>force</b> (measured in newtons, N) is a push or pull.
-        <b>Balanced forces</b> → no change in motion (still or constant speed). <b>Unbalanced forces</b> → speeds up, slows down, or changes direction.<br>
-        <div class="formula">Force = mass × acceleration (F = ma)</div>`,
-        example:`A car travels 100 m in 5 s. Find its speed.<br>speed = distance ÷ time = 100 ÷ 5 = <b>20 m/s</b>.`,
-        quiz:[
-          {q:"A runner covers 60 m in 12 s. Speed?",options:["5 m/s","72 m/s","0.2 m/s","48 m/s"],answer:0,explain:"speed = 60 ÷ 12 = 5 m/s."},
-          {q:"Forces are balanced. What happens to motion?",options:["It speeds up","It changes direction","No change (still or steady speed)","It always stops instantly"],answer:2,explain:"Balanced forces cancel out, so motion does not change."},
-          {q:"Force = mass × ____?",options:["speed","acceleration","distance","time"],answer:1,explain:"F = ma — force equals mass times acceleration."}
-        ]
-      },
-      {
-        id:"3s-reactions", subject:"Science", title:"Chemical reactions",
-        blurb:"Reactants, products and conservation of mass.",
-        lesson:`In a chemical reaction, starting substances (<b>reactants</b>) turn into new substances (<b>products</b>). Atoms are rearranged, never created or destroyed — so <b>mass is conserved</b>.<br>
-        Equations must <b>balance</b>: the same number of each atom on both sides.<br>
-        Example: <code>2H₂ + O₂ → 2H₂O</code>.`,
-        example:`Why does the total mass stay the same in a sealed reaction?<br>Because atoms are only <b>rearranged</b> — none are lost or made — so the total mass of products equals the total mass of reactants.`,
-        quiz:[
-          {q:"The substances you start with are called...",options:["Products","Reactants","Atoms","Mixtures"],answer:1,explain:"Reactants are the starting materials; products are what's formed."},
-          {q:"In a sealed container, the total mass after a reaction...",options:["Increases","Decreases","Stays the same","Doubles"],answer:2,explain:"Mass is conserved — atoms are rearranged, not created or destroyed."},
-          {q:"Why must equations be balanced?",options:["To look neat","Because atoms can't be created or destroyed","To make numbers bigger","They don't need to be"],answer:1,explain:"Balancing reflects conservation of atoms/mass."}
-        ]
-      }
-    ]
-  }
+  "3eme": { name:"3ème", years:"Year 10 · IGCSE — the big one", topics:[
+    { id:"3m-stdform", subject:"Maths", title:"Standard form", blurb:"Writing huge & tiny numbers.",
+      lesson:`Standard form is <code>A × 10ⁿ</code> where 1 ≤ A &lt; 10. Big numbers → positive power; small numbers → negative power.`,
+      example:`8 000 = <b>8 × 10³</b>. 0.0005 = <b>5 × 10⁻⁴</b>.`,
+      quiz:[
+        {q:"Write 45 000 in standard form.",options:["45 × 10³","4.5 × 10⁴","4.5 × 10³","45 × 10⁴"],answer:1,explain:"A must be between 1 and 10: 4.5 × 10⁴."},
+        {q:"0.003 in standard form?",options:["3 × 10³","3 × 10⁻³","3 × 10⁻²","0.3 × 10⁻²"],answer:1,explain:"Small number → negative power: 3 × 10⁻³."},
+        {q:"2 × 10⁵ as a normal number?",options:["20 000","200 000","2 000 000","250"],answer:1,explain:"Move point 5 places: 200 000."}
+      ]},
+    { id:"3m-expand2", subject:"Maths", title:"Expanding double brackets", blurb:"(x + a)(x + b) — FOIL.",
+      lesson:`Multiply each term in the first bracket by each in the second, then collect like terms (FOIL: First, Outer, Inner, Last).`,
+      example:`<code>(x + 3)(x + 2)</code> = x² + 2x + 3x + 6 = <b>x² + 5x + 6</b>.`,
+      quiz:[
+        {q:"Expand (x + 1)(x + 4).",options:["x² + 5x + 4","x² + 4x + 1","x² + 5x + 5","2x + 5"],answer:0,explain:"x²+4x+x+4."},
+        {q:"Expand (x − 2)(x + 5).",options:["x² + 3x − 10","x² − 3x + 10","x² + 7x − 10","x² − 10"],answer:0,explain:"x²+5x−2x−10."},
+        {q:"In (x+a)(x+b), the constant term is...",options:["a + b","a × b","a − b","x²"],answer:1,explain:"Last × Last = a×b."}
+      ]},
+    { id:"3m-factor", subject:"Maths", title:"Factorising quadratics", blurb:"Reverse of expanding.",
+      lesson:`To factorise <code>x² + bx + c</code>, find two numbers that <b>multiply to c</b> and <b>add to b</b>. Write as (x + p)(x + q).`,
+      example:`Factorise <code>x² + 5x + 6</code>. Need two numbers ×=6, +=5 → 2 and 3. So <b>(x + 2)(x + 3)</b>.`,
+      quiz:[
+        {q:"Factorise x² + 7x + 12.",options:["(x+3)(x+4)","(x+2)(x+6)","(x+1)(x+12)","(x+5)(x+2)"],answer:0,explain:"3×4=12, 3+4=7."},
+        {q:"Factorise x² − x − 6.",options:["(x−3)(x+2)","(x+3)(x−2)","(x−6)(x+1)","(x−2)(x−3)"],answer:0,explain:"−3×2=−6, −3+2=−1."},
+        {q:"For x²+bx+c, the two numbers must multiply to...",options:["b","c","x","0"],answer:1,explain:"Multiply to c, add to b."}
+      ]},
+    { id:"3m-solvequad", subject:"Maths", title:"Solving quadratic equations", blurb:"x² equations = 0.",
+      lesson:`Get the equation = 0, factorise, then set each bracket = 0. If <code>(x+p)(x+q)=0</code>, then x = −p or x = −q (a product is zero only if a factor is zero).`,
+      example:`Solve <code>x² + 5x + 6 = 0</code> → (x+2)(x+3)=0 → x = <b>−2</b> or x = <b>−3</b>.`,
+      quiz:[
+        {q:"If (x−4)(x+1)=0, then x =",options:["4 or −1","−4 or 1","4 or 1","0"],answer:0,explain:"Each bracket = 0: x=4 or x=−1."},
+        {q:"Solve x² − 9 = 0.",options:["x=3 only","x=±3","x=9","x=±9"],answer:1,explain:"(x−3)(x+3)=0 → x=3 or −3."},
+        {q:"A quadratic usually has how many solutions?",options:["One","Two","Three","None"],answer:1,explain:"Typically two (could be one repeated or none real)."}
+      ]},
+    { id:"3m-simul", subject:"Maths", title:"Simultaneous equations", blurb:"Two equations, two unknowns.",
+      lesson:`Solve two equations together. <b>Elimination</b>: add or subtract the equations to cancel one variable, solve for the other, then substitute back.`,
+      example:`x + y = 10 and x − y = 4. Add them: 2x = 14 → x = 7. Then 7 + y = 10 → y = <b>3</b>.`,
+      quiz:[
+        {q:"x + y = 8, x − y = 2. Adding gives 2x = ?",options:["10","6","16","4"],answer:0,explain:"8+2 = 10, so 2x=10, x=5."},
+        {q:"From above, y = ?",options:["3","5","2","8"],answer:0,explain:"5 + y = 8 → y = 3."},
+        {q:"Elimination works by...",options:["guessing","adding/subtracting to cancel a variable","dividing by x","drawing"],answer:1,explain:"Cancel one unknown first."}
+      ]},
+    { id:"3m-rearrange", subject:"Maths", title:"Rearranging formulae", blurb:"Make a different letter the subject.",
+      lesson:`Treat it like solving an equation: do the same to both sides to isolate the letter you want. Undo operations in reverse order.`,
+      example:`Make r the subject of <code>C = 2πr</code>. Divide both sides by 2π: <b>r = C ÷ (2π)</b>.`,
+      quiz:[
+        {q:"Make x the subject of y = x + 5.",options:["x = y + 5","x = y − 5","x = 5 − y","x = 5y"],answer:1,explain:"Subtract 5 from both sides."},
+        {q:"Make a the subject of v = a × t.",options:["a = v + t","a = vt","a = v ÷ t","a = t ÷ v"],answer:2,explain:"Divide both sides by t."},
+        {q:"To isolate a letter you...",options:["do the same to both sides","only change one side","ignore signs","multiply randomly"],answer:0,explain:"Keep the equation balanced."}
+      ]},
+    { id:"3m-ineq", subject:"Maths", title:"Inequalities", blurb:"Solving with < and >.",
+      lesson:`Solve like equations, BUT if you multiply or divide by a <b>negative</b>, flip the inequality sign. <code>&lt;</code> less than, <code>&gt;</code> greater, ≤/≥ include equal.`,
+      example:`Solve <code>2x + 1 &lt; 9</code> → 2x &lt; 8 → x &lt; <b>4</b>.`,
+      quiz:[
+        {q:"Solve x + 3 > 7.",options:["x > 4","x > 10","x < 4","x > 3"],answer:0,explain:"Subtract 3: x > 4."},
+        {q:"Solve 3x ≤ 12.",options:["x ≤ 4","x ≥ 4","x ≤ 36","x ≤ 9"],answer:0,explain:"÷3: x ≤ 4."},
+        {q:"When do you flip the inequality sign?",options:["Never","When adding","When ÷ or × by a negative","Always"],answer:2,explain:"Only when multiplying/dividing by a negative."}
+      ]},
+    { id:"3m-trig", subject:"Maths", title:"Trigonometry (SOH-CAH-TOA)", blurb:"Sides & angles in right triangles.",
+      lesson:`Relative to angle θ: Opposite, Adjacent, Hypotenuse (longest).<div class="formula">sin θ = O/H &nbsp; cos θ = A/H &nbsp; tan θ = O/A</div>Remember <b>SOH-CAH-TOA</b>. To find an angle, use sin⁻¹, cos⁻¹ or tan⁻¹.`,
+      example:`Angle 30°, hypotenuse 10: O = 10 × sin30° = 10 × 0.5 = <b>5</b>.`,
+      quiz:[
+        {q:"tan θ = ?",options:["O/H","A/H","O/A","H/O"],answer:2,explain:"TOA → Opposite/Adjacent."},
+        {q:"Which ratio uses adjacent and hypotenuse?",options:["sin","cos","tan","none"],answer:1,explain:"CAH → cos = A/H."},
+        {q:"sin θ = 4/8 means sin θ =",options:["0.5","2","0.25","4"],answer:0,explain:"4/8 = 0.5 (θ = 30°)."}
+      ]},
+    { id:"3m-volume", subject:"Maths", title:"Volume & surface area", blurb:"3D shapes.",
+      lesson:`<b>Volume</b> = space inside (cm³). Cuboid: <code>l × w × h</code>. Prism: <code>cross-section area × length</code>. Cylinder: <code>πr²h</code>. <b>Surface area</b> = total area of all faces (cm²).`,
+      example:`Cuboid 2 × 3 × 4: Volume = 2×3×4 = <b>24 cm³</b>.`,
+      quiz:[
+        {q:"Volume of a cuboid 5×2×3?",options:["10 cm³","30 cm³","30 cm²","25 cm³"],answer:1,explain:"5×2×3 = 30 cm³."},
+        {q:"Volume of a cylinder uses...",options:["πr²h","2πrh","πrh","l×w×h"],answer:0,explain:"V = πr²h."},
+        {q:"Volume is measured in...",options:["cm","cm²","cm³","kg"],answer:2,explain:"3D space → cubic units."}
+      ]},
+    { id:"3m-line", subject:"Maths", title:"Straight-line graphs (y = mx + c)", blurb:"Gradient & intercept.",
+      lesson:`A straight line is <code>y = mx + c</code>. <b>m = gradient</b> (steepness = rise ÷ run); <b>c = y-intercept</b> (where it crosses the y-axis). Positive m slopes up, negative m slopes down.`,
+      example:`For <code>y = 2x + 3</code>: gradient = 2, it crosses the y-axis at <b>3</b>.`,
+      quiz:[
+        {q:"In y = 3x − 4, the gradient is...",options:["3","−4","x","4"],answer:0,explain:"m is the number with x → 3."},
+        {q:"In y = 3x − 4, it crosses the y-axis at...",options:["3","−4","0","4"],answer:1,explain:"c = −4."},
+        {q:"Gradient = rise ÷ ...",options:["run","time","y","c"],answer:0,explain:"Gradient = rise ÷ run."}
+      ]},
+    { id:"3m-prob", subject:"Maths", title:"Probability", blurb:"Chance, from 0 to 1.",
+      lesson:`Probability runs 0 (impossible) to 1 (certain).<div class="formula">P(event) = favourable outcomes ÷ total outcomes</div>All probabilities of an event add to 1, so P(not A) = 1 − P(A).`,
+      example:`A fair die: P(rolling a 4) = 1/6. P(not 4) = 1 − 1/6 = <b>5/6</b>.`,
+      quiz:[
+        {q:"P(heads) on a fair coin?",options:["1","1/2","2","0"],answer:1,explain:"1 of 2 equally likely outcomes."},
+        {q:"If P(rain) = 0.3, P(no rain) = ?",options:["0.3","0.7","1.3","0"],answer:1,explain:"1 − 0.3 = 0.7."},
+        {q:"A probability of 0 means...",options:["certain","impossible","likely","1/2"],answer:1,explain:"0 = impossible, 1 = certain."}
+      ]},
+    { id:"3m-cpercent", subject:"Maths", title:"Compound & reverse percentages", blurb:"Growth, decay, working backwards.",
+      lesson:`A multiplier scales an amount: +20% → ×1.2; −20% → ×0.8. <b>Compound</b>: apply the multiplier repeatedly (e.g. interest each year): <code>amount × (multiplier)ⁿ</code>. <b>Reverse</b>: divide by the multiplier to find the original.`,
+      example:`£100 at 10% interest for 2 years = 100 × 1.1² = <b>£121</b>.`,
+      quiz:[
+        {q:"Increase by 15%: multiply by...",options:["0.15","1.15","15","0.85"],answer:1,explain:"+15% → ×1.15."},
+        {q:"£200 at 10% for 2 years (compound) =",options:["£240","£242","£220","£400"],answer:1,explain:"200×1.1² = 200×1.21 = £242."},
+        {q:"Decrease by 25%: multiply by...",options:["0.75","1.25","0.25","25"],answer:0,explain:"−25% → ×0.75."}
+      ]},
+
+    { id:"3p-motion", subject:"Science", title:"Physics: Forces & motion", blurb:"Speed, acceleration, F = ma.",
+      lesson:`<div class="formula">speed = distance ÷ time</div>A resultant (unbalanced) force changes motion.<div class="formula">Force = mass × acceleration (F = ma)</div>Balanced forces → constant speed or rest. Force in newtons (N), mass in kg, acceleration in m/s².`,
+      example:`A 2 kg trolley accelerating at 3 m/s²: F = m×a = 2×3 = <b>6 N</b>.`,
+      quiz:[
+        {q:"100 m in 5 s → speed?",options:["20 m/s","500 m/s","0.05 m/s","105 m/s"],answer:0,explain:"100 ÷ 5 = 20 m/s."},
+        {q:"F = m × ?",options:["speed","acceleration","distance","time"],answer:1,explain:"F = ma."},
+        {q:"Balanced forces mean motion...",options:["speeds up","does not change","reverses","stops instantly"],answer:1,explain:"No resultant force → no change."}
+      ]},
+    { id:"3p-energy", subject:"Science", title:"Physics: Energy & power", blurb:"Work, energy, power.",
+      lesson:`Energy is conserved (transferred, not created/destroyed). <div class="formula">Power = energy transferred ÷ time</div>Power is in watts (W); 1 W = 1 joule per second. Efficiency = useful energy out ÷ total energy in (often as %).`,
+      example:`A device transfers 600 J in 3 s: Power = 600 ÷ 3 = <b>200 W</b>.`,
+      quiz:[
+        {q:"Power is measured in...",options:["joules","watts (W)","newtons","amps"],answer:1,explain:"Power → watts."},
+        {q:"1200 J in 4 s → power?",options:["300 W","4800 W","0.003 W","1204 W"],answer:0,explain:"1200 ÷ 4 = 300 W."},
+        {q:"Efficiency compares useful energy out to...",options:["time","total energy in","power","mass"],answer:1,explain:"Useful out ÷ total in."}
+      ]},
+    { id:"3p-waves", subject:"Science", title:"Physics: Waves", blurb:"Frequency, wavelength, wave speed.",
+      lesson:`Waves transfer energy without transferring matter. <b>Transverse</b> (e.g. light) vibrate at right angles to travel; <b>longitudinal</b> (e.g. sound) vibrate along it.<div class="formula">wave speed = frequency × wavelength (v = f λ)</div>Frequency in hertz (Hz).`,
+      example:`A wave of frequency 5 Hz and wavelength 2 m: speed = 5 × 2 = <b>10 m/s</b>.`,
+      quiz:[
+        {q:"v = f × ?",options:["time","wavelength","amplitude","mass"],answer:1,explain:"v = f λ (wavelength)."},
+        {q:"Sound is which type of wave?",options:["transverse","longitudinal","light","still"],answer:1,explain:"Sound is longitudinal."},
+        {q:"Frequency is measured in...",options:["metres","hertz (Hz)","seconds","watts"],answer:1,explain:"Frequency → hertz."}
+      ]},
+    { id:"3p-ohm", subject:"Science", title:"Physics: Electric circuits (Ohm's law)", blurb:"V = I × R.",
+      lesson:`<div class="formula">Voltage = Current × Resistance (V = I R)</div>V in volts, I in amps, R in ohms (Ω). Rearrange: I = V/R, R = V/I. Series: resistances add; current same everywhere. Parallel: voltage same across branches; current splits.`,
+      example:`A 12 V supply with 4 Ω resistance: I = V/R = 12 ÷ 4 = <b>3 A</b>.`,
+      quiz:[
+        {q:"Ohm's law is...",options:["V = I + R","V = I × R","V = I ÷ R","V = R ÷ I"],answer:1,explain:"V = IR."},
+        {q:"V = 10, R = 5 → current I?",options:["2 A","50 A","15 A","0.5 A"],answer:0,explain:"I = V/R = 10/5 = 2 A."},
+        {q:"Resistance is measured in...",options:["volts","amps","ohms (Ω)","watts"],answer:2,explain:"Resistance → ohms."}
+      ]},
+    { id:"3c-equations", subject:"Science", title:"Chemistry: Equations & balancing", blurb:"Conservation of mass.",
+      lesson:`Reactants → products. Atoms are rearranged, never created/destroyed, so <b>mass is conserved</b> and equations must <b>balance</b> (same number of each atom on both sides). Adjust the big numbers (coefficients), never the small subscripts.`,
+      example:`<code>2H₂ + O₂ → 2H₂O</code>: 4 H and 2 O on each side — balanced.`,
+      quiz:[
+        {q:"In a sealed reaction, total mass...",options:["increases","decreases","stays the same","doubles"],answer:2,explain:"Mass is conserved."},
+        {q:"To balance, you change the...",options:["small subscripts","big coefficients","element symbols","arrow"],answer:1,explain:"Only the big numbers in front."},
+        {q:"Starting substances are the...",options:["products","reactants","catalysts","ions"],answer:1,explain:"Reactants → products."}
+      ]},
+    { id:"3c-acids", subject:"Science", title:"Chemistry: Acids, bases & salts", blurb:"Neutralisation reactions.",
+      lesson:`Acids release H⁺ ions (pH &lt; 7); alkalis are soluble bases (pH &gt; 7). <b>Neutralisation:</b><div class="formula">acid + base → salt + water</div>Acid + metal → salt + hydrogen. Acid + carbonate → salt + water + carbon dioxide.`,
+      example:`hydrochloric acid + sodium hydroxide → sodium chloride + water (an acid + alkali making a salt + water).`,
+      quiz:[
+        {q:"Acid + base →",options:["salt + water","only gas","another acid","nothing"],answer:0,explain:"Neutralisation → salt + water."},
+        {q:"Acid + metal produces a salt and...",options:["oxygen","hydrogen","water","carbon"],answer:1,explain:"Acid + metal → salt + hydrogen."},
+        {q:"Alkalis have a pH...",options:["below 7","exactly 7","above 7","of 0"],answer:2,explain:"Alkalis are above 7."}
+      ]},
+    { id:"3c-rates", subject:"Science", title:"Chemistry: Rates of reaction", blurb:"What makes reactions faster.",
+      lesson:`Rate increases when particles collide more often or harder. Factors: higher <b>temperature</b>, higher <b>concentration</b> (or pressure for gases), larger <b>surface area</b> (smaller pieces), and a <b>catalyst</b> (speeds it up without being used up). This is collision theory.`,
+      example:`Powdered marble reacts faster than a marble lump with acid because the powder has a much larger surface area for collisions.`,
+      quiz:[
+        {q:"Which speeds up a reaction?",options:["lower temperature","larger surface area","lower concentration","less mixing"],answer:1,explain:"More surface area → more collisions."},
+        {q:"A catalyst...",options:["is used up","speeds up the reaction without being used up","slows it down","changes the products"],answer:1,explain:"Catalysts aren't consumed."},
+        {q:"Higher temperature makes particles...",options:["collide more often & harder","stop","disappear","heavier"],answer:0,explain:"More energy → more frequent, harder collisions."}
+      ]},
+    { id:"3c-bonding", subject:"Science", title:"Chemistry: Bonding", blurb:"Ionic vs covalent.",
+      lesson:`<b>Ionic bonding</b>: a metal gives electrons to a non-metal, forming charged ions that attract (e.g. NaCl). <b>Covalent bonding</b>: two non-metals share electrons (e.g. H₂O). Ionic compounds have high melting points and conduct when molten/dissolved.`,
+      example:`Sodium (metal) + chlorine (non-metal) → sodium chloride: sodium gives an electron to chlorine, forming Na⁺ and Cl⁻ ions (ionic).`,
+      quiz:[
+        {q:"Ionic bonding happens between...",options:["two non-metals","a metal and a non-metal","two metals","gases only"],answer:1,explain:"Metal → non-metal, electrons transferred."},
+        {q:"In covalent bonding electrons are...",options:["transferred","shared","destroyed","ignored"],answer:1,explain:"Covalent = sharing electrons."},
+        {q:"Ionic compounds conduct electricity when...",options:["solid","molten or dissolved","frozen","never"],answer:1,explain:"Ions become free to move when molten/dissolved."}
+      ]},
+    { id:"3b-transport", subject:"Science", title:"Biology: Cell transport", blurb:"Diffusion & osmosis.",
+      lesson:`<b>Diffusion</b>: particles move from high to low concentration until even (e.g. oxygen into cells). <b>Osmosis</b>: movement of <b>water</b> across a partially permeable membrane, from dilute to concentrated solution. Both are passive (no energy needed).`,
+      example:`A plant cell in pure water gains water by osmosis (water moves into the more concentrated cell), making it firm/turgid.`,
+      quiz:[
+        {q:"Diffusion moves particles from...",options:["low to high concentration","high to low concentration","randomly with energy","only in plants"],answer:1,explain:"Down the concentration gradient."},
+        {q:"Osmosis is the movement of...",options:["any particle","water","oxygen only","salt"],answer:1,explain:"Osmosis = water across a membrane."},
+        {q:"Diffusion and osmosis need...",options:["lots of energy","no energy (passive)","sunlight","a catalyst"],answer:1,explain:"Both are passive processes."}
+      ]},
+    { id:"3b-enzymes", subject:"Science", title:"Biology: Enzymes & digestion", blurb:"Biological catalysts.",
+      lesson:`Enzymes are proteins that speed up reactions (biological catalysts). Each has a specific shape (lock and key). They work best at an optimum temperature and pH; too hot/wrong pH <b>denatures</b> them (the shape changes, so they stop working). In digestion: amylase → starch, protease → protein, lipase → fats.`,
+      example:`Amylase in saliva breaks starch into sugars. If boiled, the enzyme denatures and can no longer fit its substrate.`,
+      quiz:[
+        {q:"Enzymes are...",options:["fats","biological catalysts (proteins)","sugars","minerals"],answer:1,explain:"Protein catalysts."},
+        {q:"Too much heat makes an enzyme...",options:["work faster forever","denature (stop working)","grow","freeze"],answer:1,explain:"High heat denatures the active site."},
+        {q:"Protease digests...",options:["starch","protein","fats","water"],answer:1,explain:"Protease → protein."}
+      ]},
+    { id:"3b-genetics", subject:"Science", title:"Biology: DNA & genetics", blurb:"Genes, alleles, inheritance.",
+      lesson:`DNA carries genetic information. A <b>gene</b> is a section of DNA coding for a characteristic; different versions are <b>alleles</b>. <b>Dominant</b> alleles (capital, e.g. B) show even if only one copy; <b>recessive</b> (small, b) need two copies. Use a Punnett square to predict offspring.`,
+      example:`Two Bb parents: offspring can be BB, Bb, Bb, bb → 3 show the dominant trait, 1 shows the recessive (a 3:1 ratio).`,
+      quiz:[
+        {q:"Different versions of a gene are called...",options:["cells","alleles","proteins","chromosomes"],answer:1,explain:"Alleles = gene versions."},
+        {q:"A recessive trait shows only when you have...",options:["one recessive allele","two recessive alleles","a dominant allele","no alleles"],answer:1,explain:"Recessive needs two copies."},
+        {q:"Bb × Bb gives roughly what ratio of dominant:recessive?",options:["1:1","3:1","2:2","4:0"],answer:1,explain:"3 dominant : 1 recessive."}
+      ]},
+    { id:"3b-eco", subject:"Science", title:"Biology: Ecosystems & food chains", blurb:"Energy flow in nature.",
+      lesson:`A food chain shows energy flow: producer → primary consumer → secondary consumer... Producers (plants) capture light energy. Energy is lost at each step (heat, movement), so chains are usually short. Arrows point in the direction energy flows (towards the eater).`,
+      example:`grass → rabbit → fox. Grass is the producer; the fox is a secondary consumer. Most energy is lost as heat at each transfer.`,
+      quiz:[
+        {q:"In a food chain, plants are the...",options:["consumers","producers","decomposers","predators"],answer:1,explain:"Producers make their own food."},
+        {q:"Food chain arrows point...",options:["towards what is eaten","in the direction energy flows (to the eater)","randomly","both ways"],answer:1,explain:"Arrows follow energy flow to the consumer."},
+        {q:"Energy is lost between levels mainly as...",options:["light","heat & movement","water","minerals"],answer:1,explain:"Lost as heat and life processes."}
+      ]}
+  ]}
 };
 
-/* =========================================================
-   APP LOGIC
-   ========================================================= */
+/* ===================== APP LOGIC ===================== */
 const LEVELS = ["6eme","5eme","4eme","3eme"];
 let state = { level:"6eme", subject:"All" };
 
@@ -343,93 +545,62 @@ const store = {
   done(id){ return !!this.get()[id]; },
   mark(id){ const o=this.get(); o[id]=true; this.set(o); }
 };
-
 const $ = s => document.querySelector(s);
-
 function allTopics(){ return LEVELS.flatMap(l=>DATA[l].topics); }
 
 function renderGlobalProgress(){
   const total = allTopics().length;
   const done = allTopics().filter(t=>store.done(t.id)).length;
   $("#globalFill").style.width = total? (done/total*100)+"%" : "0%";
-  $("#globalText").textContent = `${done} of ${total} topics mastered` + (done===total&&total>0?" 🎉 — incredible work":"");
+  $("#globalText").textContent = `${done} of ${total} topics mastered` + (done===total&&total>0?" 🎉 — you're ready":"");
 }
-
 function renderBars(){
-  const lb = $("#levelBar"); lb.innerHTML="";
-  LEVELS.forEach(l=>{
-    const b=document.createElement("button");
-    b.className="chip"+(state.level===l?" active":"");
-    b.innerHTML=`${DATA[l].name}`;
-    b.onclick=()=>{state.level=l; render();};
-    lb.appendChild(b);
-  });
-  const subjects=["All","Maths","Science"];
+  const lb=$("#levelBar"); lb.innerHTML="";
+  LEVELS.forEach(l=>{ const b=document.createElement("button");
+    b.className="chip"+(state.level===l?" active":""); b.textContent=DATA[l].name;
+    b.onclick=()=>{state.level=l; render();}; lb.appendChild(b); });
   const sb=$("#subjectBar"); sb.innerHTML="";
-  subjects.forEach(s=>{
-    const b=document.createElement("button");
-    b.className="chip"+(state.subject===s?" active":"");
-    b.textContent=s;
-    b.onclick=()=>{state.subject=s; render();};
-    sb.appendChild(b);
-  });
+  ["All","Maths","Science"].forEach(s=>{ const b=document.createElement("button");
+    b.className="chip"+(state.subject===s?" active":""); b.textContent=s;
+    b.onclick=()=>{state.subject=s; render();}; sb.appendChild(b); });
 }
-
 function renderTopics(){
   const grid=$("#topicGrid"); grid.innerHTML="";
-  const lvl=DATA[state.level];
-  const topics=lvl.topics.filter(t=>state.subject==="All"||t.subject===state.subject);
+  const topics=DATA[state.level].topics.filter(t=>state.subject==="All"||t.subject===state.subject);
   if(!topics.length){ grid.innerHTML=`<p style="color:var(--muted)">No topics here yet — ask me to add some!</p>`; return; }
-  topics.forEach(t=>{
-    const d=store.done(t.id);
-    const card=document.createElement("div");
-    card.className="topic";
+  topics.forEach(t=>{ const d=store.done(t.id);
+    const card=document.createElement("div"); card.className="topic";
     card.innerHTML=`<span class="pill ${d?'done':''}">${d?'✓ done':'practice'}</span>
-      <span class="subj-tag">${t.subject}</span>
-      <h3>${t.title}</h3><p>${t.blurb}</p>`;
-    card.onclick=()=>openLesson(t.id);
-    grid.appendChild(card);
-  });
+      <span class="subj-tag">${t.subject}</span><h3>${t.title}</h3><p>${t.blurb}</p>`;
+    card.onclick=()=>openLesson(t.id); grid.appendChild(card); });
 }
-
 function openLesson(id){
   const t=allTopics().find(x=>x.id===id);
   $("#browse").classList.add("hidden");
   const v=$("#lessonView"); v.classList.remove("hidden");
-  v.innerHTML=`
-    <button class="back" id="backBtn">← Back to topics</button>
-    <div class="lesson">
-      <span class="subj-tag">${t.subject} · ${DATA[state.level].name}</span>
+  v.innerHTML=`<button class="back" id="backBtn">← Back to topics</button>
+    <div class="lesson"><span class="subj-tag">${t.subject} · ${DATA[state.level].name}</span>
       <h2>${t.title}</h2>
       <div class="box key"><h4>Lesson</h4><div>${t.lesson}</div></div>
       <div class="box example"><h4>Worked example</h4><div>${t.example}</div></div>
-      <div class="quiz">
-        <h3>Quiz — get all right to master it</h3>
-        <div id="quizBox"></div>
-        <div class="result" id="result"></div>
+      <div class="quiz"><h3>Quiz — get all right to master it</h3>
+        <div id="quizBox"></div><div class="result" id="result"></div>
         <button class="btn ghost" id="retry" style="display:none">Reset quiz</button>
-      </div>
-    </div>`;
+      </div></div>`;
   $("#backBtn").onclick=()=>{ v.classList.add("hidden"); $("#browse").classList.remove("hidden"); render(); window.scrollTo(0,0); };
-  buildQuiz(t);
-  window.scrollTo(0,0);
+  buildQuiz(t); window.scrollTo(0,0);
 }
-
 function buildQuiz(t){
-  const box=$("#quizBox"); box.innerHTML="";
-  let answered=0, correct=0;
+  const box=$("#quizBox"); box.innerHTML=""; let answered=0, correct=0;
   t.quiz.forEach((item,qi)=>{
     const q=document.createElement("div"); q.className="q";
     q.innerHTML=`<div class="qtext">${qi+1}. ${item.q}</div>`;
     const expl=document.createElement("div"); expl.className="explain";
     item.options.forEach((opt,oi)=>{
-      const b=document.createElement("button");
-      b.className="opt"; b.textContent=opt;
+      const b=document.createElement("button"); b.className="opt"; b.textContent=opt;
       b.onclick=()=>{
-        if(q.dataset.answered) return;
-        q.dataset.answered="1"; answered++;
-        const opts=q.querySelectorAll(".opt");
-        opts.forEach(o=>o.disabled=true);
+        if(q.dataset.answered) return; q.dataset.answered="1"; answered++;
+        const opts=q.querySelectorAll(".opt"); opts.forEach(o=>o.disabled=true);
         if(oi===item.answer){ b.classList.add("correct"); correct++; }
         else { b.classList.add("wrong"); opts[item.answer].classList.add("correct"); }
         expl.innerHTML=`<b>${oi===item.answer?'Correct! ':'Not quite. '}</b>${item.explain}`;
@@ -438,26 +609,19 @@ function buildQuiz(t){
       };
       q.appendChild(b);
     });
-    q.appendChild(expl);
-    box.appendChild(q);
+    q.appendChild(expl); box.appendChild(q);
   });
 }
-
 function finishQuiz(t,correct){
-  const total=t.quiz.length;
-  const res=$("#result"); res.classList.add("show");
-  if(correct===total){
-    res.className="result show pass";
+  const total=t.quiz.length; const res=$("#result"); res.classList.add("show");
+  if(correct===total){ res.className="result show pass";
     res.textContent=`Perfect — ${correct}/${total}. Topic mastered ✓`;
     store.mark(t.id); renderGlobalProgress();
-  } else {
-    res.className="result show tryagain";
-    res.textContent=`${correct}/${total}. So close — review the explanations and try again to master it.`;
-  }
+  } else { res.className="result show tryagain";
+    res.textContent=`${correct}/${total}. So close — review the explanations and try again.`; }
   const retry=$("#retry"); retry.style.display="inline-block";
   retry.onclick=()=>{ res.classList.remove("show"); retry.style.display="none"; buildQuiz(t); };
 }
-
 function render(){ renderBars(); renderTopics(); renderGlobalProgress(); }
 render();
 </script>
